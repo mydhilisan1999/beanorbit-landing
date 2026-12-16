@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-export const C = { night:0x080a1f, skin:0x4a2cf0, pale:0xe9e6ff, violet:0x7c5cff, blue:0x2f7bff, ember:0xffa877 };
+export const C = { night:0x101426, skin:0x4a2cf0, pale:0xe9e6ff, violet:0x7c5cff, blue:0x2f7bff, ember:0xffa877 };
 const { PI, sin, cos, abs, sqrt, pow, min, max } = Math;
 const phys = (o) => new THREE.MeshPhysicalMaterial({ roughness:.3, metalness:0, clearcoat:1, clearcoatRoughness:.18, ...o });
 const glossy = (color, o={}) => phys({ color, ...o });
@@ -60,7 +60,7 @@ const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), V=new THREE.Vector3(), S=
 const inst=(geo,mat,n)=>{ const m=new THREE.InstancedMesh(geo,mat,n); m.frustumCulled=false; return m; };
 const place=(m,i,x,y,z,s=1,rx=0,ry=0,rz=0,sy=s,sz=s)=>{ M.compose(V.set(x,y,z),Q.setFromEuler(E.set(rx,ry,rz)),S.set(s,sy,sz)); m.setMatrixAt(i,M); };
 
-function glowTexture(){
+export function glowTexture(){
   const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
   const g=x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.25,'rgba(255,255,255,.42)'); g.addColorStop(.6,'rgba(255,255,255,.09)'); g.addColorStop(1,'rgba(255,255,255,0)');
   x.fillStyle=g; x.fillRect(0,0,128,128); return new THREE.CanvasTexture(c);
