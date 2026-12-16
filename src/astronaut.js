@@ -5,9 +5,9 @@ const { sin, cos, PI } = Math, mix=(a,b,k)=>a+(b-a)*k;
 /* A jointed suit, built from simple solids so it can dive, bank, climb and point. Faces +z, about 3.4 units tall. */
 export function makeAstronaut(glowMap){
   const P=o=>new THREE.MeshPhysicalMaterial({ roughness:.46, clearcoat:.5, clearcoatRoughness:.35, ...o });
-  const suit=P({ color:0xe4e6fb, sheen:.6, sheenRoughness:.5, sheenColor:new THREE.Color(0x8f86ff) }), fold=P({ color:0xc3c7ec, roughness:.7, clearcoat:.1 }),
-    dark=P({ color:0x2b2f6e, roughness:.4 }), violet=P({ color:0x7a68ff, roughness:.3 }), warm=P({ color:0xff9a68, roughness:.3, emissive:0xff7a3c, emissiveIntensity:.25 }),
-    visorM=P({ color:0x0c0f3a, roughness:.06, metalness:.55, clearcoat:1, clearcoatRoughness:.03, iridescence:1, iridescenceIOR:1.6, envMapIntensity:2.1 }), lamp=new THREE.MeshBasicMaterial({ color:0xbfd0ff });
+  const suit=P({ color:0xeceaf8, sheen:.6, sheenRoughness:.5, sheenColor:new THREE.Color(0x7a55ff) }), fold=P({ color:0xbcb5de, roughness:.7, clearcoat:.1 }),
+    dark=P({ color:0x4b4580, roughness:.5 }), violet=P({ color:0x8a7fc4, roughness:.45 }), warm=P({ color:0xb3a6ea, roughness:.4, emissive:0x5a35e0, emissiveIntensity:.3 }),
+    visorM=P({ color:0x180a44, roughness:.07, metalness:.6, clearcoat:1, clearcoatRoughness:.03, iridescence:.55, iridescenceIOR:1.3, envMapIntensity:2.2, emissive:0x1c0850, emissiveIntensity:.5 }), lamp=new THREE.MeshBasicMaterial({ color:0xa79bff });
   const root=new THREE.Group(), body=new THREE.Group(); root.add(body); root.rotation.order='YXZ';
   const add=(p,g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0,s)=>{ const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.rotation.set(rx,ry,rz); if(s) o.scale.set(...s); p.add(o); return o; };
   const grp=(p,x,y,z)=>{ const g=new THREE.Group(); g.position.set(x,y,z); p.add(g); return g; };
@@ -22,7 +22,7 @@ export function makeAstronaut(glowMap){
   /* backpack and thrusters */
   add(body,new RoundedBoxGeometry(.92,1.16,.44,6,.14),suit,0,.1,-.56); add(body,new RoundedBoxGeometry(.62,.5,.1,4,.04),violet,0,.26,-.79); add(body,new RoundedBoxGeometry(.62,.08,.1,3,.03),warm,0,-.14,-.79);
   const flames=[-1,1].map(s=>{ add(body,new THREE.CapsuleGeometry(.13,.74,8,20),dark,s*.52,.1,-.6); add(body,new THREE.CylinderGeometry(.09,.15,.17,24),fold,s*.3,-.54,-.58);
-    const f=new THREE.Sprite(new THREE.SpriteMaterial({ map:glowMap, color:0x9db4ff, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false })); f.position.set(s*.3,-.8,-.58); body.add(f); return f; });
+    const f=new THREE.Sprite(new THREE.SpriteMaterial({ map:glowMap, color:0x8a6bff, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false })); f.position.set(s*.3,-.8,-.58); body.add(f); return f; });
   /* helmet */
   const head=grp(body,0,.72,0); add(head,new THREE.SphereGeometry(.6,56,40),suit,0,.46,0); 
   add(head,new THREE.SphereGeometry(.5,56,40),visorM,0,.47,.2,0,0,0,[1,.82,.94]);

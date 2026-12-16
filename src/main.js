@@ -72,7 +72,7 @@ try{
   cam=new THREE.PerspectiveCamera(30,1,.1,60); cam.position.z=12;
   const key=new THREE.DirectionalLight(0xffffff,1.6); key.position.set(-4,6,6); const rim=new THREE.DirectionalLight(0x6f8bff,2.2); rim.position.set(6,-1,-3); scene.add(key,rim);
   bean=makeBean(); rig.add(bean.root,bean.light);
-  space=makeSpace({ env:scene.environment, sculptures:makeServices(), title:id('svcTitle'), articles, layer:id('world'), small:innerWidth<820 });
+  space=makeSpace({ env:studio(R,true), sculptures:makeServices(), title:id('svcTitle'), articles, layer:id('world'), small:innerWidth<820 });
   voice=makeVoice(); voice.w=0; rig.add(voice.g);
   grains=makeGrains(innerWidth<820?3600:6500); grains.w=0; rig.add(grains.g);
   ok=true;
