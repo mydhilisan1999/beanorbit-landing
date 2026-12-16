@@ -18,7 +18,9 @@ export function makeAstronaut(glowMap,small){
   const SIZE=2.04, fig=grp(body,0,-.64-.945*SIZE,.02); fig.scale.setScalar(SIZE);
   const dir=new URL('assets/astronaut/',document.baseURI).href, v=small?'lo':'hi', tex=(n,srgb)=>new Promise((ok,no)=>new THREE.TextureLoader().load(`${dir}${n}-${v}.webp`,t=>{ t.flipY=false; t.anisotropy=small?2:8; if(srgb) t.colorSpace=THREE.SRGBColorSpace; ok(t); },undefined,no));
   let rig=null;
-  const ready=Promise.all([new GLTFLoader().loadAsync(`${dir}body-${v}.glb`),tex('color',1),tex('normal'),tex('orm')]).then(([g,map,normalMap,orm])=>{
+  /* hosts that do not serve .glb can carry the same model as text in body-*.json */
+  const model=()=>new GLTFLoader().loadAsync(`${dir}body-${v}.glb`).catch(async()=>{ const r=await fetch(`${dir}body-${v}.json`); if(!r.ok) throw new Error('model '+r.status); return new GLTFLoader().parseAsync(Uint8Array.from(atob((await r.json()).glb),c=>c.charCodeAt(0)).buffer,dir); });
+  const ready=Promise.all([model(),tex('color',1),tex('normal'),tex('orm')]).then(([g,map,normalMap,orm])=>{
     const suit=new THREE.MeshPhysicalMaterial({ map,normalMap,roughnessMap:orm,metalnessMap:orm,clearcoatMap:orm,roughness:1,metalness:1,clearcoat:1,clearcoatRoughness:.03,normalScale:new THREE.Vector2(1.15,1.15),
       sheen:.35,sheenRoughness:.6,sheenColor:new THREE.Color(0x7a5cff),envMapIntensity:1.05 });
     /* light from the nebula wraps the outline: violet from one side, electric blue from the other */
