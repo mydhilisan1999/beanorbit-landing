@@ -68,7 +68,7 @@ try{
   scene=new THREE.Scene(); scene.environment=studio(R); scene.environmentIntensity=.85; scene.add(rig);
   cam=new THREE.PerspectiveCamera(30,1,.1,60); cam.position.z=12;
   const key=new THREE.DirectionalLight(0xffffff,1.6); key.position.set(-4,6,6); const rim=new THREE.DirectionalLight(0x6f8bff,2.2); rim.position.set(6,-1,-3); scene.add(key,rim);
-  bean=makeBean(); rig.add(bean.root);
+  bean=makeBean(); rig.add(bean.root,bean.light);
   svcs=makeServices(); svcs.forEach(s=>{ const h=new THREE.Group(); h.add(s.g); h.visible=false; hold.push({h,w:0}); rig.add(h); });
   voice=makeVoice(); voice.w=0; rig.add(voice.g);
   grains=makeGrains(innerWidth<820?3600:6500); grains.w=0; rig.add(grains.g);
@@ -142,8 +142,9 @@ function frame(dt){
   const s=sample(sy), I=1-Math.pow(1-intro,4), X=hw(), Y=hh(), b=bean.root; let any=false;
   const bx=s.x*X, by=s.y*Y, dist=Math.hypot(mouse.x*X-bx,mouse.y*Y-by), hot=sy<H*.6&&!narrow?clamp(1-dist/(s.s*1.7)):0;
   mouse.near+=(hot-mouse.near)*k*.5; if(hot>.5&&!hintDone){ hintDone=true; id('hint').classList.add('gone'); }
-  b.visible=s.s>.01; if(b.visible){ any=true;
+  b.visible=s.s>.01; if(!b.visible) bean.light.intensity=0; if(b.visible){ any=true;
     b.position.set(bx,by+(calm?0:Math.sin(T*.7)*.07),mix(-14,0,I)); b.scale.setScalar(s.s*mix(.2,1,I));
+    bean.light.position.copy(b.position);
     b.rotation.set(s.rx-mouse.y*.16,s.ry+mouse.x*.28+(1-I)*4,s.rz+(1-I)*-2);
     bean.update(T,{ open:clamp(s.open+mouse.near*.34+(sy<H?(1-I)*.1:0)), orbit:s.orbit*I, glow:s.glow }); }
   /* services */
@@ -193,6 +194,6 @@ form.addEventListener('input',compose); form.addEventListener('submit',e=>e.prev
 
 /* ---------- Start ---------- */
 setMood(0); setQuote(4); setGroup(-1); rw=innerWidth; resize();
-const open=()=>{ if(ready) return; resize(); if(ok) try{ [...hold.map(h=>h.h),voice.g,grains.g].forEach(o=>o.visible=true); R.compile(scene,cam); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
+const open=()=>{ if(ready) return; resize(); if(ok) try{ [...hold.map(h=>h.h),voice.g,grains.g].forEach(o=>o.visible=true); /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); R.render(scene,cam); cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
 if(TEST){ open(); window.__bo={ draw(t){ T=t; frame(0); theme(); frame(0); }, setGroup,setMood,measure,resize,get err(){ return R?.getContext().getError(); } }; }
 else Promise.race([ Promise.all([document.fonts.load('500 40px "Mona Sans"'),new Promise(r=>setTimeout(r,calm?0:900))]), new Promise(r=>setTimeout(r,2600)) ]).then(open,open);

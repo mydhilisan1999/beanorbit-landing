@@ -80,7 +80,7 @@ export function makeBean(){
   const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), new THREE.LineBasicMaterial({ color:0xffc7a6, transparent:true, opacity:.5 }));
   kernel.add(lines);
   const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,5), glossy(0xffc9a6,{ emissive:0xff7a3c, emissiveIntensity:.75, iridescence:.6, roughness:.2 })); kernel.add(core);
-  const light=new THREE.PointLight(C.ember, 6, 5, 1.8); kernel.add(light);
+  const light=new THREE.PointLight(C.ember, 6, 5, 1.8); /* added to the scene, not the bean: hiding a light makes every material recompile */
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTexture(), color:C.ember, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending })); kernel.add(glow);
 
   /* Orbits echo the rings and dots in the BeanOrbit logo. */
@@ -96,7 +96,7 @@ export function makeBean(){
   const dg=new THREE.BufferGeometry(); dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
   const dust=new THREE.Points(dg,new THREE.PointsMaterial({ color:0xa99bff, size:.028, transparent:true, opacity:.8, depthWrite:false })); orbits.add(dust);
 
-  return { root, update(t,s){
+  return { root, light, update(t,s){
     const o=s.open;
     R.position.x=o*1.02; L.position.x=-o*1.02; R.rotation.y=o*.95; L.rotation.y=-o*.95; R.rotation.z=-o*.12; L.rotation.z=-o*.12;
     const k=.52+o*.75; kernel.scale.setScalar(k);
