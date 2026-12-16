@@ -18,12 +18,6 @@ export const suite=[
  ['AI chatbots','Answers product enquiries, captures leads and books appointments on your website and supported platforms, even when the team is offline.'],
  ['Build your own agent, free','A free AI agent builder for creating and exploring customised agents, without needing deep technical expertise.']];
 export const industries=[['Healthcare','Appointment booking, patient enquiries and automated reminders.'],['Real estate','Lead qualification, property enquiries and customer follow-ups.'],['E-commerce','Order tracking, product enquiries and customer feedback.'],['Education','Admission enquiries, student support and counselling appointments.'],['Logistics','Shipment enquiries, delivery updates and customer communication.'],['Hospitality','Booking assistance, guest enquiries and feedback collection.'],['Automotive','Sales enquiries, service reminders and appointment scheduling.']];
-export const work=[
- {n:'Wordsrail',l:'wordsrail',bg:'#f5bf1b',ink:'#14224f',k:'Online English training',t:'One app for live classes, student data and payments.'},
- {n:'Jezt AI',l:'jezt',bg:'#ffffff',ink:'#1c1470',k:'Operations software',t:'An idea for managing their operations, made into a working system.'},
- {n:'Mindbae Wellness',l:'mindbae',bg:'#c9efe4',ink:'#053f34',k:'Wellness',t:'Software built step by step around what the team needed.'},
- {n:'GreenAk',l:'greenak',bg:'#ffffff',ink:'#0b4a2c',k:'Digital solutions',t:'Ideas turned into scalable, high-quality digital solutions.'},
- {n:'Southern Sages',l:'southernsages',bg:'#dfe3ff',ink:'#151c5c',k:'Software solution',t:'An idea taken from start to finish as a working product.'}];
 export const wall=[['studentjobfinder','Student Job Finder'],['aptigs','Aptigs Academy'],['beelive','beelive'],['zeuo','Zeuo'],['aya','AYA'],['mass','Mass'],['aansora','Aansora'],['minibuilders','Mini Builders']];
 export const quotes=[
  ['Working with Beanorbit has been a game-changer for our business at GreenAk. Their team truly understands how to turn ideas into scalable, high-quality digital solutions with a strong focus on innovation and performance.','Akash Akhilesh','Founder & CEO, GreenAk'],

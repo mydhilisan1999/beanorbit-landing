@@ -16,7 +16,6 @@ D.services.forEach((s,i)=>{
 D.moods.forEach((m,i)=>id('moods').append(el(`<button type="button" data-i="${i}" style="--c:${m.c[0]}">${m.k}</button>`)));
 D.suite.forEach(([a,b],i)=>id('suite').append(el(`<details name="suite" ${i?'':'open'}><summary>${a}</summary><p>${b}</p></details>`)));
 D.industries.forEach(([a,b],i)=>id('ind').append(el(`<div class="i" data-i="${i}"><button type="button">${a}</button><p>${b}</p></div>`)));
-D.work.forEach(w=>id('depth').append(el(`<article style="--b:${w.bg};--i:${w.ink}"><img src="assets/logos/${w.l}.webp" alt="${w.n} logo"><div><h3>${w.n}</h3><p>${w.t}</p></div><span>${w.k}</span></article>`)));
 D.wall.forEach(([f,n])=>id('wall').append(el(`<img src="assets/logos/${f}.webp" alt="${n}" loading="lazy">`)));
 D.quotes.forEach(([q,n,r],i)=>{
   id('quotes').append(el(`<blockquote data-i="${i}"><p>${q.split(' ').map((w,k)=>`<i style="--k:${k}">${w}</i>`).join(' ')}</p></blockquote>`));
@@ -38,7 +37,7 @@ let W,H,maxY,sec={},narrow;
 const root=document.documentElement;
 const measure=()=>{
   W=root.clientWidth; H=innerHeight; narrow=W<820||W/H<.85;
-  for(const k of ['top','about','open','services','ai','industries','work','voices','why','stack','contact']){ const r=id(k).getBoundingClientRect(); sec[k]={ y:r.top+scrollY, h:r.height }; }
+  for(const k of ['top','about','open','services','ai','industries','voices','why','stack','contact']){ const r=id(k).getBoundingClientRect(); sec[k]={ y:r.top+scrollY, h:r.height }; }
   maxY=root.scrollHeight-H;
 };
 const prog=(k)=>clamp((sy-sec[k].y)/(sec[k].h-H));
@@ -108,7 +107,7 @@ const mouse={x:0,y:0,tx:0,ty:0,near:0}; let fq=null,fv=0,hintDone=false,intro=ca
 addEventListener('pointermove',e=>{ mouse.tx=e.clientX/W*2-1; mouse.ty=1-e.clientY/H*2; },{passive:true});
 
 const hw=()=>Math.tan(Math.PI/12)*12*cam.aspect, hh=()=>Math.tan(Math.PI/12)*12;
-const depth=$$('#depth article'), items=$$('#cloud li').map((n,i,a)=>({ n, g:+n.dataset.g, i, on:1, a:0 }));
+const items=$$('#cloud li').map((n,i,a)=>({ n, g:+n.dataset.g, i, on:1, a:0 }));
 
 function dom(dt,k){
   /* manifesto lights up word by word */
@@ -116,12 +115,6 @@ function dom(dt,k){
   id('open').classList.toggle('in',sy>sec.open.y-H*.25);
   /* pinned sections */
   setInd(Math.min(6,Math.floor(prog('industries')*7)));
-  if(sy>sec.work.y-H&&sy<sec.work.y+sec.work.h){
-    const n=depth.length,pr=prog('work')*(n-1), p=Math.floor(pr)+ease(clamp((pr%1-.22)/.56)), gap=narrow?620:1050;
-    depth.forEach((c,i)=>{ const d=i-p, z=-d*gap, side=(i%2?1:-1)*(narrow?14:W*.17), o=d<0?clamp(1-(-d-.12)*2.4):clamp(2.6-d*.75);
-      c.style.transform=`translate3d(${side*(1-clamp(1-Math.abs(d)))+(d<0?side*-d*2.4:0)}px,${d>0?-d*(narrow?26:44):d*-60}px,${Math.min(z,820)}px) rotateY(${clamp(d,-1,1)*(i%2?-16:16)}deg)`;
-      c.style.opacity=o; c.style.visibility=o<.02?'hidden':'visible'; c.style.zIndex=50-i; });
-  }
   /* names orbiting the bean */
   if(sy>sec.stack.y-H&&sy<sec.stack.y+sec.stack.h){
     /* stacked belts, so names pass each other without touching */
@@ -158,7 +151,7 @@ function frame(dt){
   const inV=sy>sec.ai.y-H*.5&&sy<sec.ai.y+Math.min(sec.ai.h*.6,H*.95); voice.w+=((inV?1:0)-voice.w)*(TEST?1:1-Math.exp(-dt*5)); voice.g.visible=voice.w>.01;
   if(voice.g.visible){ any=true; const off=(sy-sec.ai.y)/H*2*Y; voice.g.position.set((narrow?0:.34)*X,(narrow?-.36:.2)*Y+off,0); voice.g.scale.setScalar(voice.w*(narrow?Math.min(.62,X/2.1):1.12)); voice.g.rotation.set(.62-mouse.y*.15,T*.14+mouse.x*.3,-.16); voice.update(T,TEST?3:dt); }
   /* industries */
-  const inI=sy>sec.industries.y-H*.45&&sy<sec.industries.y+sec.industries.h-H*.5; grains.w+=((inI?1:0)-grains.w)*(TEST?1:1-Math.exp(-dt*4)); grains.g.visible=grains.w>.01;
+  const inI=sy>sec.industries.y-H*.45&&sy<sec.industries.y+sec.industries.h-H*.88; grains.w+=((inI?1:0)-grains.w)*(TEST?1:1-Math.exp(-dt*4)); grains.g.visible=grains.w>.01;
   if(grains.g.visible){ any=true; const u=grains.u; u.uM.value=TEST||calm?1:Math.min(1,u.uM.value+dt/1.25); u.uT.value=T; u.uO.value=grains.w; grains.g.position.set((narrow?0:.44)*X,(narrow?.42:.02)*Y,0); grains.g.scale.setScalar(narrow?Math.min(.5,X/2.7):1.02); grains.g.rotation.set(-.08-mouse.y*.2,(calm?.35:Math.sin(T*.45)*.5)+mouse.x*.4,0); }
   if(any||inS||frame.was){ R.clear(); if(inS){ space.draw(R,warp(fq),fv,T,dt,show,mouse); R.clearDepth(); } else if(fq!=null){ fq=null; space.hide(); } if(any) R.render(scene,cam); } frame.was=any||inS;
 }
@@ -198,6 +191,6 @@ if(ok) space.ready.then(()=>{ if(ready&&!TEST){ if(fq==null){ space.draw(R,0,0,0
 
 /* ---------- Start ---------- */
 setMood(0); setQuote(4); setGroup(-1); rw=innerWidth; resize();
-const open=()=>{ if(ready) return; resize(); if(ok) try{ [voice.g,grains.g].forEach(o=>o.visible=true); /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); R.render(scene,cam); for(let i=0;i<6;i++) space.draw(R,i,0,0,0,1,mouse); space.hide(); cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
+const open=()=>{ if(ready) return; resize(); if(ok) try{ [voice.g,grains.g].forEach(o=>o.visible=true); /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); R.render(scene,cam); for(let i=0;i<6;i++) space.draw(R,i,0,0,0,1,mouse); space.hide(); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
 if(TEST){ open(); window.__bo={ draw(t){ T=t; frame(0); theme(); frame(0); }, setGroup,setMood,measure,resize,get err(){ return R?.getContext().getError(); } }; }
 else Promise.race([ Promise.all([document.fonts.load('500 40px "Mona Sans"'),new Promise(r=>setTimeout(r,calm?0:900)),ok&&space.ready.catch(()=>{})]), new Promise(r=>setTimeout(r,2600)) ]).then(open,open);

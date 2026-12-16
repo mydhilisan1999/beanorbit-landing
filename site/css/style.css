@@ -112,15 +112,8 @@ details p{max-width:60ch;padding:0 40px 26px 0;font-size:18px}
 .i button:hover{opacity:.9}.i.on button{font-stretch:118%;font-weight:600;opacity:1}
 .i p{position:absolute;left:calc(100vw - var(--pad)*2 - 33vw);width:33vw;bottom:3vh;text-align:center;font-size:20px;color:var(--ink);opacity:0;translate:0 16px;transition:opacity .25s,translate .25s}.i.on p{opacity:1;translate:none;transition:opacity .6s .35s,translate .9s .35s var(--out)}
 
-/* Work: panels approach from depth and pass you by */
-.work{height:520vh}.work h2{position:absolute;left:var(--pad);right:var(--pad);top:15vh;z-index:3;font-size:clamp(30px,3.6vw,56px)}
-.depth{position:absolute;inset:0;perspective:1150px;perspective-origin:50% 42%}
-.depth article{position:absolute;left:50%;top:56%;width:min(66vw,980px);height:min(58vh,560px);margin:calc(min(58vh,560px)/-2) 0 0 calc(min(66vw,980px)/-2);background:var(--b);color:var(--i);border-radius:34px;padding:clamp(24px,3vw,46px);display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 50px 90px -40px rgb(38 26 120/.5);will-change:transform,opacity;backface-visibility:hidden}
-.depth img{height:clamp(84px,16vh,140px);max-width:min(58%,310px);object-fit:contain;object-position:left center;align-self:flex-start}
-.depth h3{font-size:clamp(30px,4.6vw,70px);font-weight:500;font-stretch:114%;letter-spacing:-.045em;line-height:1}.depth p{color:inherit;font-size:clamp(17px,1.5vw,22px);margin-top:12px;max-width:34ch}.depth span{position:absolute;right:clamp(24px,3vw,46px);top:clamp(24px,3vw,46px);font-size:16px;font-weight:500}
-
 /* Testimonials */
-.voices{padding:6vh var(--pad) 18vh}
+.voices{padding:18vh var(--pad) 18vh}
 .wall{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:20px clamp(20px,3.4vw,56px);align-items:center;padding-bottom:20vh}.wall img{width:100%;height:76px;object-fit:contain}
 .quotes h2{font-size:clamp(22px,2vw,30px);letter-spacing:-.02em;margin-bottom:26px}
 #quotes{display:grid}blockquote{grid-area:1/1;visibility:hidden}blockquote.on{visibility:visible}
@@ -163,7 +156,6 @@ footer{padding:9vh var(--pad) 28px}.foot{display:grid;grid-template-columns:1.6f
  .ai-stage{display:block;padding-top:14vh}.talk{margin-top:40vh;max-width:none}.ai-head p{margin:18px 0 22px;font-size:17px}
  .suite{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:12vh}
  .ind{top:auto;bottom:124px;width:auto;right:var(--pad);display:block}.i button{font-size:min(8.6vw,5.1vh);min-height:min(44px,5.6vh);line-height:1.1}.i p{left:0;width:100%;bottom:-92px;height:80px;text-align:left;font-size:17px}
- .work h2{top:96px}.depth article{width:84vw;height:56vh;margin:-28vh 0 0 -42vw;border-radius:26px}.depth span{position:static;order:-1;margin-bottom:auto}.depth img{margin:18px 0;height:12vh;max-width:min(80%,250px)}.depth h3{font-size:9vw}
  .wall{gap:28px 26px;padding-bottom:14vh}.wall img{height:54px}.who{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:36px}
  .why{padding-top:17vh}.why>h2{max-width:6.5em}.reasons{width:100%;gap:9vh;margin-top:22vh}.reasons p{font-size:18px}.steps{grid-template-columns:minmax(0,1fr);gap:26px;margin-top:15vh}.steps::before{left:27px;right:auto;top:0;bottom:30px;width:2px;height:auto}.steps li{padding:4px 0 0 78px;min-height:60px}.steps li::before{position:absolute;left:0;top:0}
  .groups{justify-content:flex-start}.groups button{min-height:44px;padding:0 15px;font-size:15px}.stack-head{padding-top:12vh}.cloud{top:calc(50% + 17vh)}.cloud li{font-size:16px}

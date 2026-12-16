@@ -4,7 +4,7 @@ A static site: upload the `site/` folder to any host. No build is needed to run 
 
 - `site/index.html`, `site/css/style.css`: markup and styles
 - `site/js/app.js`: bundled script (Three.js included)
-- `src/data.js`: all copy for services, industries, work, testimonials and tech
+- `src/data.js`: all copy for services, industries, testimonials and tech
 - `src/scene.js`: the 3D bean, the six service sculptures, voice ring and particle shapes
 - `src/space.js`: the services flight: camera path, nebula, stars, planets and service stations
 - `src/astronaut.js`: loads the astronaut (`site/assets/astronaut/`, CC0, see CREDITS.md there) and drives its skeleton
