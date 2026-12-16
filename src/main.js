@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { studio, makeCore, makeServices, makeVoice, makeGrains } from './scene.js';
+import { studio, makeCore, makeBloom, makeServices, makeVoice, makeGrains } from './scene.js';
 import { makeSpace, warp } from './space.js';
 import * as D from './data.js';
 
@@ -58,10 +58,10 @@ id('who').onclick=e=>{ const b=e.target.closest('button'); b&&setQuote(+b.datase
 id('groups').onclick=e=>{ const b=e.target.closest('button'); b&&setGroup(+b.dataset.g); };
 
 const themed=$$('[data-theme]').filter(e=>e!==document.body);
-const theme=()=>{ let t='night'; const m=H*.55; for(const e of themed){ if(e.getBoundingClientRect().top<=m) t=e.dataset.theme; } if(document.body.dataset.theme!==t) document.body.dataset.theme=t; };
+const theme=()=>{ let t='night'; const m=H*.55; for(const e of themed){ if(!e.offsetHeight) continue; if(e.getBoundingClientRect().top<=m) t=e.dataset.theme; } if(document.body.dataset.theme!==t) document.body.dataset.theme=t; };
 
 /* ---------- 3D ---------- */
-let R,cam,scene,bean,space,voice,grains,ok=false,dpr=1;
+let R,cam,scene,bean,bloom,space,voice,grains,ok=false,dpr=1;
 const canvas=id('stage'), rig=new THREE.Group();
 try{
   if(location.hash==='#no3d') throw 0;
@@ -70,7 +70,7 @@ try{
   scene=new THREE.Scene(); scene.environment=studio(R); scene.environmentIntensity=.85; scene.add(rig);
   cam=new THREE.PerspectiveCamera(30,1,.1,60); cam.position.z=12;
   const key=new THREE.DirectionalLight(0xffffff,1.6); key.position.set(-4,6,6); const rim=new THREE.DirectionalLight(0x6f8bff,2.2); rim.position.set(6,-1,-3); scene.add(key,rim);
-  const cosmic=studio(R,true); bean=makeCore(cosmic); rig.add(bean.root,bean.light);
+  const cosmic=studio(R,true); bean=makeCore(); bloom=makeBloom(); rig.add(bean.root,bean.light);
   space=makeSpace({ env:cosmic, sculptures:makeServices(), title:id('svcTitle'), articles, layer:id('world'), small:innerWidth<820 });
   voice=makeVoice(); voice.w=0; rig.add(voice.g);
   grains=makeGrains(innerWidth<820?3600:6500); grains.w=0; rig.add(grains.g);
@@ -103,6 +103,7 @@ const keys=()=>{ const n=narrow, s=sec, e=(k,f=0)=>s[k].y+s[k].h*f;
 let K=[]; const st={};
 const sample=y=>{ let i=0; while(i<K.length-2&&K[i+1].at<=y) i++; const a=K[i],b=K[i+1],k=ease(clamp((y-a.at)/Math.max(1,b.at-a.at))); for(const p in a) st[p]=mix(a[p],b[p],k); return st; };
 
+const aboutIn=id('aboutIn'), aboutC=[...aboutIn.children];
 const mouse={x:0,y:0,tx:0,ty:0,near:0}; let fq=null,fv=0,hintDone=false,intro=calm||TEST?1:0,T=0;
 addEventListener('pointermove',e=>{ mouse.tx=e.clientX/W*2-1; mouse.ty=1-e.clientY/H*2; },{passive:true});
 
@@ -111,7 +112,9 @@ const items=$$('#cloud li').map((n,i,a)=>({ n, g:+n.dataset.g, i, on:1, a:0 }));
 
 function dom(dt,k){
   /* manifesto lights up word by word */
-  const a=calm?1:clamp((sy-sec.about.y+H*.45)/(H*.75)); litW.forEach((w,i)=>w.style.opacity=mix(.22,1,clamp(a*(litW.length+6)-i,0,1)));
+  const aq=sy-sec.about.y, a=calm?1:clamp((aq+H*.58)/(H*.5)); litW.forEach((w,i)=>w.style.opacity=mix(.1,1,clamp(a*(litW.length+3)-i,0,1)));
+  /* the column arrives as the hero leaves, and dissolves before the core takes the centre */
+  if(aq<H*1.6){ aboutIn.classList.toggle('seen',calm||aq>-H*.46); if(narrow) aboutC.forEach(c=>{ const f=calm?1:clamp((c.getBoundingClientRect().top+Math.min(c.offsetHeight,H*.05)-H*.27)/(H*.16)); c.style.filter=f<1?`opacity(${f.toFixed(3)})`:''; }); else{ if(aboutC[0].style.filter) aboutC.forEach(c=>c.style.filter=''); } aboutIn.style.opacity=narrow||calm?'':(1-ease(clamp((aq-H*.34)/(H*.44)))).toFixed(3); }
   id('open').classList.toggle('in',sy>sec.open.y-H*.25);
   /* pinned sections */
   setInd(Math.min(6,Math.floor(prog('industries')*7)));
@@ -153,7 +156,7 @@ function frame(dt){
   /* industries */
   const inI=sy>sec.industries.y-H*.45&&sy<sec.industries.y+sec.industries.h-H*.88; grains.w+=((inI?1:0)-grains.w)*(TEST?1:1-Math.exp(-dt*4)); grains.g.visible=grains.w>.01;
   if(grains.g.visible){ any=true; const u=grains.u; u.uM.value=TEST||calm?1:Math.min(1,u.uM.value+dt/1.25); u.uT.value=T; u.uO.value=grains.w; grains.g.position.set((narrow?0:.44)*X,(narrow?.42:.02)*Y,0); grains.g.scale.setScalar(narrow?Math.min(.5,X/2.7):1.02); grains.g.rotation.set(-.08-mouse.y*.2,(calm?.35:Math.sin(T*.45)*.5)+mouse.x*.4,0); }
-  if(any||inS||frame.was){ R.clear(); if(inS){ space.draw(R,warp(fq),fv,T,dt,show,mouse); R.clearDepth(); } else if(fq!=null){ fq=null; space.hide(); } if(any) R.render(scene,cam); } frame.was=any||inS;
+  if(any||inS||frame.was){ R.clear(); if(inS){ space.draw(R,warp(fq),fv,T,dt,show,mouse); R.clearDepth(); } else if(fq!=null){ fq=null; space.hide(); } if(any) R.render(scene,cam); if(b.visible) bloom.draw(R,scene,cam,s.glow*I); } frame.was=any||inS;
 }
 
 /* ---------- Loop, with resolution that steps down on slow devices ---------- */
@@ -191,6 +194,6 @@ if(ok) space.ready.then(()=>{ if(ready&&!TEST){ if(fq==null){ space.draw(R,0,0,0
 
 /* ---------- Start ---------- */
 setMood(0); setQuote(4); setGroup(-1); rw=innerWidth; resize();
-const open=()=>{ if(ready) return; resize(); if(ok) try{ [voice.g,grains.g].forEach(o=>o.visible=true); /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); R.render(scene,cam); for(let i=0;i<6;i++) space.draw(R,i,0,0,0,1,mouse); space.hide(); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
+const open=()=>{ if(ready) return; resize(); if(ok) try{ [voice.g,grains.g].forEach(o=>o.visible=true); /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); bean.root.visible=true; R.render(scene,cam); bloom.draw(R,scene,cam,1); for(let i=0;i<6;i++) space.draw(R,i,0,0,0,1,mouse); space.hide(); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
 if(TEST){ open(); window.__bo={ draw(t){ T=t; frame(0); theme(); frame(0); }, setGroup,setMood,measure,resize,get err(){ return R?.getContext().getError(); } }; }
 else Promise.race([ Promise.all([document.fonts.load('500 40px "Mona Sans"'),new Promise(r=>setTimeout(r,calm?0:900)),ok&&space.ready.catch(()=>{})]), new Promise(r=>setTimeout(r,2600)) ]).then(open,open);
