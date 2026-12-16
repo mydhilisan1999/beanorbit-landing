@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { studio, makeBean, makeServices, makeVoice, makeGrains } from './scene.js';
+import { studio, makeCore, makeServices, makeVoice, makeGrains } from './scene.js';
 import { makeSpace, warp } from './space.js';
 import * as D from './data.js';
 
@@ -23,7 +23,7 @@ D.quotes.forEach(([q,n,r],i)=>{
 });
 ['All',...Object.keys(D.tech)].forEach((g,i)=>id('groups').append(el(`<button type="button" data-g="${i-1}">${g}</button>`)));
 Object.values(D.tech).forEach((a,g)=>a.forEach(n=>id('cloud').append(el(`<li data-g="${g}">${n}</li>`))));
-[...D.services.map(s=>s.name),'Something else'].forEach((n,i)=>id('chips').append(el(`<label><input type="checkbox" name="need" value="${n}" id="n${i}"><span>${n}</span></label>`)));
+[...D.services.map(s=>s.name),'Other'].forEach((n,i)=>id('chips').append(el(`<label><input type="checkbox" name="need" value="${n}" id="n${i}"><span>${n}</span></label>`)));
 const lit=id('lit'); lit.innerHTML=lit.textContent.split(' ').map(w=>`<span>${w}</span>`).join(' '); const litW=$$('span',lit);
 $$('.split>span').forEach((s,l)=>{ s.innerHTML=[...s.textContent].map((c,i)=>c===' '?' ':`<i style="--d:${l*110+i*26}ms">${c}</i>`).join(''); });
 
@@ -70,8 +70,8 @@ try{
   scene=new THREE.Scene(); scene.environment=studio(R); scene.environmentIntensity=.85; scene.add(rig);
   cam=new THREE.PerspectiveCamera(30,1,.1,60); cam.position.z=12;
   const key=new THREE.DirectionalLight(0xffffff,1.6); key.position.set(-4,6,6); const rim=new THREE.DirectionalLight(0x6f8bff,2.2); rim.position.set(6,-1,-3); scene.add(key,rim);
-  bean=makeBean(); rig.add(bean.root,bean.light);
-  space=makeSpace({ env:studio(R,true), sculptures:makeServices(), title:id('svcTitle'), articles, layer:id('world'), small:innerWidth<820 });
+  const cosmic=studio(R,true); bean=makeCore(cosmic); rig.add(bean.root,bean.light);
+  space=makeSpace({ env:cosmic, sculptures:makeServices(), title:id('svcTitle'), articles, layer:id('world'), small:innerWidth<820 });
   voice=makeVoice(); voice.w=0; rig.add(voice.g);
   grains=makeGrains(innerWidth<820?3600:6500); grains.w=0; rig.add(grains.g);
   ok=true;
@@ -182,7 +182,7 @@ if(!calm&&matchMedia('(hover:hover)').matches) $$('[data-magnet]').forEach(b=>{ 
 
 /* ---------- Enquiry: composes a message, the visitor sends it ---------- */
 const form=id('form'), compose=()=>{ const f=new FormData(form), need=f.getAll('need'), name=f.get('name').trim(), msg=f.get('msg').trim();
-  const t=[`Hi BeanOrbit, ${name?`I’m ${name}. `:''}I’d like to talk about ${need.length?need.map(x=>x==='DevOps'?x:x[0].toLowerCase()+x.slice(1)).map(x=>x.replace(/^aI/,'AI')).join(', '):'a project'}.`,msg].filter(Boolean).join('\n\n');
+  const t=[`Hi BeanOrbit, ${name?`I’m ${name}. `:''}I’d like to talk about ${need.length?need.map(x=>x==='Other'?'something else':x).join(', '):'a project'}.`,msg].filter(Boolean).join('\n\n');
   id('wa').href='https://wa.me/916282182642?text='+encodeURIComponent(t); id('em').href='mailto:admin@beanorbit.com?subject='+encodeURIComponent('Project enquiry'+(name?' from '+name:''))+'&body='+encodeURIComponent(t); };
 form.addEventListener('input',compose); form.addEventListener('submit',e=>e.preventDefault()); compose();
 
