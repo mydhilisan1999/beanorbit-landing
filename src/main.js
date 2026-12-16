@@ -193,8 +193,11 @@ const form=id('form'), compose=()=>{ const f=new FormData(form), need=f.getAll('
   id('wa').href='https://wa.me/916282182642?text='+encodeURIComponent(t); id('em').href='mailto:admin@beanorbit.com?subject='+encodeURIComponent('Project enquiry'+(name?' from '+name:''))+'&body='+encodeURIComponent(t); };
 form.addEventListener('input',compose); form.addEventListener('submit',e=>e.preventDefault()); compose();
 
+/* On a slow connection the astronaut can arrive after the page opens: prepare him right away, while he is out of sight */
+if(ok) space.ready.then(()=>{ if(ready&&!TEST){ if(fq==null){ space.draw(R,0,0,0,0,1,mouse); space.hide(); R.clear(); frame.was=true; frame(0); } wake(); } },()=>console.warn('The astronaut model could not be loaded'));
+
 /* ---------- Start ---------- */
 setMood(0); setQuote(4); setGroup(-1); rw=innerWidth; resize();
 const open=()=>{ if(ready) return; resize(); if(ok) try{ [voice.g,grains.g].forEach(o=>o.visible=true); /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); R.render(scene,cam); for(let i=0;i<6;i++) space.draw(R,i,0,0,0,1,mouse); space.hide(); cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
 if(TEST){ open(); window.__bo={ draw(t){ T=t; frame(0); theme(); frame(0); }, setGroup,setMood,measure,resize,get err(){ return R?.getContext().getError(); } }; }
-else Promise.race([ Promise.all([document.fonts.load('500 40px "Mona Sans"'),new Promise(r=>setTimeout(r,calm?0:900))]), new Promise(r=>setTimeout(r,2600)) ]).then(open,open);
+else Promise.race([ Promise.all([document.fonts.load('500 40px "Mona Sans"'),new Promise(r=>setTimeout(r,calm?0:900)),ok&&space.ready.catch(()=>{})]), new Promise(r=>setTimeout(r,2600)) ]).then(open,open);

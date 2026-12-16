@@ -22,7 +22,7 @@ function cloudTexture(seed){
 export function makeSpace({ env, sculptures, title, articles, layer, small }){
   const scene=new THREE.Scene(), words=new THREE.Scene(), cam=new THREE.PerspectiveCamera(FOV,1,.1,140);
   scene.environment=env; scene.environmentIntensity=.34; scene.fog=new THREE.Fog(NAVY,13,33);
-  const key=new THREE.DirectionalLight(0xd3cfff,1.75), rim=new THREE.DirectionalLight(0x7446ff,6.2), under=new THREE.DirectionalLight(0x2c4cff,1.5); scene.add(key,key.target,rim,rim.target,under,under.target);
+  const key=new THREE.DirectionalLight(0xd3cfff,1.75), rim=new THREE.DirectionalLight(0x7446ff,6.2), under=new THREE.DirectionalLight(0x2c4cff,1.5); key.castShadow=true; key.shadow.mapSize.setScalar(small?1024:2048); key.shadow.bias=-.0006; key.shadow.normalBias=.02; key.shadow.radius=3; Object.assign(key.shadow.camera,{ left:-3.2,right:3.2,top:3.2,bottom:-3.2,near:1,far:22 }); scene.add(key,key.target,rim,rim.target,under,under.target);
   const glow=glowTexture(), rnd=(i=>()=>{ i=(i*16807)%2147483647; return i/2147483647; })(4217);
   const basic=o=>({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false, dithering:true, ...o });
 
@@ -69,7 +69,7 @@ export function makeSpace({ env, sculptures, title, articles, layer, small }){
   const thread=new THREE.Mesh(new THREE.TubeGeometry(path,420,.02,6),new THREE.ShaderMaterial({ uniforms:{ uS:{value:0},uO:U.uO,uT:U.uT }, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, vertexShader:`varying float u; void main(){ u=uv.x; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader:`uniform float uS,uO,uT; varying float u; void main(){ float s=-1.6+u*8.4, d=uS-s; float done=exp(-max(d,0.)*1.7)*step(0.,d); float next=step(d,0.)*exp(d*1.3)*(.25+.5*smoothstep(.75,1.,sin(s*90.-uT*5.))); vec3 c=mix(vec3(.29,.36,1.),vec3(.66,.54,1.),done); gl_FragColor=vec4(c,(done*.85+next*.6)*uO); }` })); scene.add(thread);
 
-  const hero=makeAstronaut(glow); scene.add(hero.root);
+  const hero=makeAstronaut(glow,small); scene.add(hero.root);
 
   /* stations: each sculpture, its gate of light and its words share one place in the world */
   const gateG=new THREE.TorusGeometry(2.15,.022,10,140), gate2=new THREE.TorusGeometry(2.5,.009,8,140);
@@ -84,7 +84,7 @@ export function makeSpace({ env, sculptures, title, articles, layer, small }){
     c.position.set(a*(narrow?2.2:4.6)+mx*.55, -DY*s+.35+m*4.6+my*.4, -DZ*s+DIST-m*1.6+far);
     look.set(a*-.5+mx*.12, -DY*s-m*5.6, -DZ*s-m*4.4); c.up.set(sin(.13*a*cos(PI*s*.5)),1,0); c.lookAt(look); c.updateMatrixWorld(); };
 
-  const api={ scene, cam,
+  const api={ scene, cam, ready:hero.ready,
     size(w,h,n,px){ narrow=n; asp=w/h; cam.aspect=asp; cam.updateProjectionMatrix(); css.setSize(w,h); ppu=h/(2*FOCUS); U.uPx.value=px*(tan(PI/12)/tan(FOV*PI/360));
       const half=FOCUS*asp; spread=narrow?min(1.5,half*.4):min(2.75,half*.38);
       const X=narrow?0:min(3.75,half*.5), k=1/ppu*(narrow?clamp(w/560,1,1.35):clamp(h/780,.8,1.25)), tw=narrow?min(w-56,460):min(500,(half-.5)*ppu*.86/clamp(h/780,.8,1.25));
@@ -94,7 +94,7 @@ export function makeSpace({ env, sculptures, title, articles, layer, small }){
 
     draw(R,s,vel,t,dt,o,mouse){ /* vel: stations per second, smoothed */
       U.uT.value=t; U.uO.value=o; thread.material.uniforms.uS.value=s; fly(cam,s,mouse.x,mouse.y); U.uC.value.copy(cam.position);
-      const sp=clamp(vel,-1.6,1.6); U.uV.value.set(0,DY*sp*.16,DZ*sp*.16);
+      R.shadowMap.enabled=true; const sp=clamp(vel,-1.6,1.6); U.uV.value.set(0,DY*sp*.16,DZ*sp*.16);
       [key,rim,under].forEach((l,i)=>{ l.target.position.copy(cam.position); l.position.copy(cam.position).add(v.set(...[[-5,7,7],[6,3,-7],[1,-7,3]][i])); l.target.updateMatrixWorld(); });
       clouds.forEach(m=>{ const u=m.userData, d=cam.position.z-m.position.z; m.material.opacity=1.55*u.o*o*sm(3,14,d)*(1-sm(44,60,d)); m.visible=m.material.opacity>.004; if(m.visible){ m.quaternion.copy(cam.quaternion); m.rotateZ(u.r+t*u.v); } });
       rock.forEach((r,i)=>{ m4.compose(r.p,q.setFromEuler(E.set(t*r.v+r.a,t*r.v*.7,r.a)),sc.setScalar(r.z*o*(1-sm(17,27,cam.position.distanceTo(r.p)))+1e-4)); rocks.setMatrixAt(i,m4); }); rocks.instanceMatrix.needsUpdate=true;
@@ -104,6 +104,8 @@ export function makeSpace({ env, sculptures, title, articles, layer, small }){
       const n=clamp(Math.round(s),0,5), near=1-sm(.12,.46,abs(s-n)), down=clamp(sp*1.5), up=clamp(-sp*1.5), m=mid(s), ent=max(0,-.55-s), out=max(0,s-5.42), half=FOCUS*asp;
       const dive=clamp(max(m*.85*(1-up),down*.9)*(1-near*.5)+near*.12), climb=clamp(up*(1-near*.3)); hero.root.position.set(sway(s)*spread+sin(t*.5)*.08+(narrow?0:sm(-.1,-.5,s)*half*.34), -DY*s+sin(t*.8)*.1+ent*13-out*9+(narrow?FOCUS*.2:FOCUS*-.02)*(1-m*.5)-(narrow?.2:.75)*m, -DZ*s+(narrow?-.4:.5)-out*3);
       hero.root.scale.setScalar(narrow?min(.62,half*.34):min(1.22,half*.165)); hero.root.visible=o>.02;
+      /* same light direction, centred on him so his shadows stay sharp */
+      key.target.position.copy(hero.root.position); key.position.copy(hero.root.position).add(v.set(-5,7,7)); key.target.updateMatrixWorld();
       hero.pose(t,{ dive,climb,side:n%2?1:-1,look:near*(s>-.5&&s<5.5?1:0),power:clamp(.16+abs(sp)*1.1),bank:sin(PI*s)*-.34*(1-near)-sp*.06*sway(s)+near*(n%2?-.2:.2) });
 
       st.forEach((p,i)=>{ const d=s-i, on=abs(d)<1.25; p.g.visible=on; const e=sm(-.82,-.1,d), gone=sm(.16,.75,d);
