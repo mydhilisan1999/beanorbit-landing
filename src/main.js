@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { studio, makeCore, makeBloom, makeServices, makeVoice, makeGrains } from './scene.js';
+import { studio, makeCore, makeBloom, makeServices, makeVoice } from './scene.js';
 import { makeSpace, warp } from './space.js';
 import * as D from './data.js';
 
@@ -11,11 +11,10 @@ const el=(h)=>{ const t=document.createElement('template'); t.innerHTML=h.trim()
 /* ---------- Content ---------- */
 D.services.forEach((s,i)=>{
   id('svcIndex').append(el(`<button type="button" data-i="${i}">${s.name}</button>`));
-  id('svcPanels').append(el(`<article data-i="${i}" class="${i%2?'right':'left'}"><h3 data-z="90">${s.name}</h3><p data-z="50">${s.text}</p><ul data-z="20">${s.list.map(x=>`<li>${x}</li>`).join('')}</ul><a class="go" data-z="70" href="${s.url}">More on this service</a></article>`));
+  id('svcPanels').append(el(`<article data-i="${i}" class="${i%2?'right':'left'}"><h3 data-z="90">${s.name}</h3><p data-z="50">${s.text}</p><ul data-z="20">${s.list.map(x=>`<li>${x}</li>`).join('')}</ul><a class="go" data-z="70" href="${s.url}">Read more</a></article>`));
 });
 D.moods.forEach((m,i)=>id('moods').append(el(`<button type="button" data-i="${i}" style="--c:${m.c[0]}">${m.k}</button>`)));
 D.suite.forEach(([a,b],i)=>id('suite').append(el(`<details name="suite" ${i?'':'open'}><summary>${a}</summary><p>${b}</p></details>`)));
-D.industries.forEach(([a,b],i)=>id('ind').append(el(`<div class="i" data-i="${i}"><button type="button">${a}</button><p>${b}</p></div>`)));
 D.wall.forEach(([f,n])=>id('wall').append(el(`<img src="assets/logos/${f}.webp" alt="${n}" loading="lazy">`)));
 D.quotes.forEach(([q,n,r],i)=>{
   id('quotes').append(el(`<blockquote data-i="${i}"><p>${q.split(' ').map((w,k)=>`<i style="--k:${k}">${w}</i>`).join(' ')}</p></blockquote>`));
@@ -23,7 +22,7 @@ D.quotes.forEach(([q,n,r],i)=>{
 });
 ['All',...Object.keys(D.tech)].forEach((g,i)=>id('groups').append(el(`<button type="button" data-g="${i-1}">${g}</button>`)));
 Object.values(D.tech).forEach((a,g)=>a.forEach(n=>id('cloud').append(el(`<li data-g="${g}">${n}</li>`))));
-[...D.services.map(s=>s.name),'Other'].forEach((n,i)=>id('chips').append(el(`<label><input type="checkbox" name="need" value="${n}" id="n${i}"><span>${n}</span></label>`)));
+D.interests.forEach((n,i)=>id('chips').append(el(`<label><input type="checkbox" name="need" value="${n}" id="n${i}"><span>${n}</span></label>`)));
 const lit=id('lit'); lit.innerHTML=lit.textContent.split(' ').map(w=>`<span>${w}</span>`).join(' '); const litW=$$('span',lit);
 $$('.split>span').forEach((s,l)=>{ s.innerHTML=[...s.textContent].map((c,i)=>c===' '?' ':`<i style="--d:${l*110+i*26}ms">${c}</i>`).join(''); });
 
@@ -37,23 +36,20 @@ let W,H,maxY,sec={},narrow;
 const root=document.documentElement;
 const measure=()=>{
   W=root.clientWidth; H=innerHeight; narrow=W<820||W/H<.85;
-  for(const k of ['top','about','open','services','ai','industries','voices','why','stack','contact']){ const r=id(k).getBoundingClientRect(); sec[k]={ y:r.top+scrollY, h:r.height }; }
+  for(const k of ['top','about','open','services','ai','voices','why','stack','contact']){ const r=id(k).getBoundingClientRect(); sec[k]={ y:r.top+scrollY, h:r.height }; }
   maxY=root.scrollHeight-H;
 };
 const prog=(k)=>clamp((sy-sec[k].y)/(sec[k].h-H));
 let sy=scrollY, ty=scrollY;
 
 /* ---------- Chosen states ---------- */
-let svc=-1, mood=-1, ind=-1, quote=-1, group=-1;
+let svc=-1, mood=-1, quote=-1, group=-1;
 const setSvc=i=>{ if(i===svc) return; svc=i; on(id('svcIndex'),i); on(articles,i); if(id('svcIndex').scrollWidth>id('svcIndex').clientWidth){ const b=id('svcIndex').children[i]; id('svcIndex').scrollTo({left:b.offsetLeft-24,behavior:calm?'auto':'smooth'}); } };
-const setMood=i=>{ mood=i; on(id('moods'),i); const m=D.moods[i], t=id('talk'); t.classList.remove('in'); void t.offsetWidth; $('.them p',t).textContent=m.a; $('.us p',t).textContent=m.b; $('.then',t).textContent=m.t; t.classList.add('in'); if(voice){ voice.mood=m.m; voice.set(...m.c); } wake(); };
-const setInd=i=>{ if(i===ind) return; ind=i; on(id('ind'),i); grains?.go(i); };
+const setMood=i=>{ mood=i; on(id('moods'),i); const m=D.moods[i]; if(voice){ voice.mood=m.m; voice.set(...m.c); } wake(); };
 const setQuote=i=>{ quote=i; on(id('quotes'),i); on(id('who'),i); };
 const setGroup=g=>{ group=g; $$('button',id('groups')).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===g)); wake(); };
-const goSeg=(k,n,i)=>{ const s=sec[k]; scrollTo({ top:s.y+(s.h-H)*((i+.5)/n), behavior:calm?'auto':'smooth' }); };
 id('svcIndex').onclick=e=>{ const b=e.target.closest('button'); if(b){ const s=sec.services; scrollTo({ top:s.y+(+b.dataset.i+LEAD)*(s.h-H)/SPAN, behavior:calm||flat()?'auto':'smooth' }); } };
 id('moods').onclick=e=>{ const b=e.target.closest('button'); b&&setMood(+b.dataset.i); };
-id('ind').onclick=e=>{ const b=e.target.closest('.i'); b&&goSeg('industries',7,+b.dataset.i); };
 id('who').onclick=e=>{ const b=e.target.closest('button'); b&&setQuote(+b.dataset.i); };
 id('groups').onclick=e=>{ const b=e.target.closest('button'); b&&setGroup(+b.dataset.g); };
 
@@ -61,7 +57,7 @@ const themed=$$('[data-theme]').filter(e=>e!==document.body);
 const theme=()=>{ let t='night'; const m=H*.55; for(const e of themed){ if(!e.offsetHeight) continue; if(e.getBoundingClientRect().top<=m) t=e.dataset.theme; } if(document.body.dataset.theme!==t) document.body.dataset.theme=t; };
 
 /* ---------- 3D ---------- */
-let R,cam,scene,bean,bloom,space,voice,grains,ok=false,dpr=1;
+let R,cam,scene,bean,bloom,space,voice,ok=false,dpr=1;
 const canvas=id('stage'), rig=new THREE.Group();
 try{
   if(location.hash==='#no3d') throw 0;
@@ -73,11 +69,10 @@ try{
   const cosmic=studio(R,true); bean=makeCore(); bloom=makeBloom(); rig.add(bean.root,bean.light);
   space=makeSpace({ env:cosmic, sculptures:makeServices(), title:id('svcTitle'), articles, layer:id('world'), small:innerWidth<820 });
   voice=makeVoice(); voice.w=0; rig.add(voice.g);
-  grains=makeGrains(innerWidth<820?3600:6500); grains.w=0; rig.add(grains.g);
   ok=true;
 }catch(e){ document.body.classList.add('flat'); }
 
-const size=()=>{ measure(); if(!ok) return; const w=canvas.clientWidth,h=canvas.clientHeight; R.setPixelRatio(dpr); R.setSize(w,h,false); R.autoClear=false; space.size(w,h,narrow,h*dpr/(2*Math.tan(Math.PI/12))); cam.aspect=w/h; cam.updateProjectionMatrix(); grains.u.uPx.value=h*dpr/(2*Math.tan(Math.PI/12)); };
+const size=()=>{ measure(); if(!ok) return; const w=canvas.clientWidth,h=canvas.clientHeight; R.setPixelRatio(dpr); R.setSize(w,h,false); R.autoClear=false; space.size(w,h,narrow,h*dpr/(2*Math.tan(Math.PI/12))); cam.aspect=w/h; cam.updateProjectionMatrix(); };
 dpr=Math.min(devicePixelRatio||1, innerWidth<820?1.5:1.75);
 
 /* Where the bean is, at each point in the story. x and y are fractions of half the screen. */
@@ -116,8 +111,6 @@ function dom(dt,k){
   /* the column arrives as the hero leaves, and dissolves before the core takes the centre */
   if(aq<H*1.6){ aboutIn.classList.toggle('seen',calm||aq>-H*.46); if(narrow) aboutC.forEach(c=>{ const f=calm?1:clamp((c.getBoundingClientRect().top+Math.min(c.offsetHeight,H*.05)-H*.27)/(H*.16)); c.style.filter=f<1?`opacity(${f.toFixed(3)})`:''; }); else{ if(aboutC[0].style.filter) aboutC.forEach(c=>c.style.filter=''); } aboutIn.style.opacity=narrow||calm?'':(1-ease(clamp((aq-H*.34)/(H*.44)))).toFixed(3); }
   id('open').classList.toggle('in',sy>sec.open.y-H*.25);
-  /* pinned sections */
-  setInd(Math.min(6,Math.floor(prog('industries')*7)));
   /* names orbiting the bean */
   if(sy>sec.stack.y-H&&sy<sec.stack.y+sec.stack.h){
     /* stacked belts, so names pass each other without touching */
@@ -152,10 +145,7 @@ function frame(dt){
     show=ease(clamp((sy-lo)/(H*.7)))*ease(clamp((hi-sy)/(H*.7))); setSvc(clamp(Math.round(fq),0,5)); }
   /* voice */
   const inV=sy>sec.ai.y-H*.5&&sy<sec.ai.y+Math.min(sec.ai.h*.6,H*.95); voice.w+=((inV?1:0)-voice.w)*(TEST?1:1-Math.exp(-dt*5)); voice.g.visible=voice.w>.01;
-  if(voice.g.visible){ any=true; const off=(sy-sec.ai.y)/H*2*Y; voice.g.position.set((narrow?0:.34)*X,(narrow?-.36:.2)*Y+off,0); voice.g.scale.setScalar(voice.w*(narrow?Math.min(.62,X/2.1):1.12)); voice.g.rotation.set(.62-mouse.y*.15,T*.14+mouse.x*.3,-.16); voice.update(T,TEST?3:dt); }
-  /* industries */
-  const inI=sy>sec.industries.y-H*.45&&sy<sec.industries.y+sec.industries.h-H*.88; grains.w+=((inI?1:0)-grains.w)*(TEST?1:1-Math.exp(-dt*4)); grains.g.visible=grains.w>.01;
-  if(grains.g.visible){ any=true; const u=grains.u; u.uM.value=TEST||calm?1:Math.min(1,u.uM.value+dt/1.25); u.uT.value=T; u.uO.value=grains.w; grains.g.position.set((narrow?0:.44)*X,(narrow?.42:.02)*Y,0); grains.g.scale.setScalar(narrow?Math.min(.5,X/2.7):1.02); grains.g.rotation.set(-.08-mouse.y*.2,(calm?.35:Math.sin(T*.45)*.5)+mouse.x*.4,0); }
+  if(voice.g.visible){ any=true; const off=(sy-sec.ai.y)/H*2*Y; voice.g.position.set((narrow?0:.34)*X,(narrow?-.36:.02)*Y+off,0); voice.g.scale.setScalar(voice.w*(narrow?Math.min(.62,X/2.1):1.12)); voice.g.rotation.set(.62-mouse.y*.15,T*.14+mouse.x*.3,-.16); voice.update(T,TEST?3:dt); }
   if(any||inS||frame.was){ R.clear(); if(inS){ space.draw(R,warp(fq),fv,T,dt,show,mouse); R.clearDepth(); } else if(fq!=null){ fq=null; space.hide(); } if(any) R.render(scene,cam); if(b.visible) bloom.draw(R,scene,cam,s.glow*I); } frame.was=any||inS;
 }
 
@@ -184,8 +174,8 @@ document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]');
 if(!calm&&matchMedia('(hover:hover)').matches) $$('[data-magnet]').forEach(b=>{ b.addEventListener('pointermove',e=>{ const r=b.getBoundingClientRect(); b.style.translate=`${(e.clientX-r.left-r.width/2)*.22}px ${(e.clientY-r.top-r.height/2)*.32}px`; }); b.addEventListener('pointerleave',()=>b.style.translate=''); });
 
 /* ---------- Enquiry: composes a message, the visitor sends it ---------- */
-const form=id('form'), compose=()=>{ const f=new FormData(form), need=f.getAll('need'), name=f.get('name').trim(), msg=f.get('msg').trim();
-  const t=[`Hi BeanOrbit, ${name?`I’m ${name}. `:''}I’d like to talk about ${need.length?need.map(x=>x==='Other'?'something else':x).join(', '):'a project'}.`,msg].filter(Boolean).join('\n\n');
+const form=id('form'), compose=()=>{ const f=new FormData(form), need=f.getAll('need'), name=f.get('name').trim(), firm=f.get('company').trim(), mail=f.get('email').trim(), msg=f.get('msg').trim();
+  const t=[`Hi BeanOrbit, ${name?`I’m ${name}${firm?` from ${firm}`:''}. `:firm?`I’m from ${firm}. `:''}I’d like to talk about ${need.length?need.map(x=>x==='Other'?'something else':x).join(', '):'a project'}.`,msg,mail&&`Email: ${mail}`].filter(Boolean).join('\n\n');
   id('wa').href='https://wa.me/916282182642?text='+encodeURIComponent(t); id('em').href='mailto:admin@beanorbit.com?subject='+encodeURIComponent('Project enquiry'+(name?' from '+name:''))+'&body='+encodeURIComponent(t); };
 form.addEventListener('input',compose); form.addEventListener('submit',e=>e.preventDefault()); compose();
 
@@ -194,6 +184,6 @@ if(ok) space.ready.then(()=>{ if(ready&&!TEST){ if(fq==null){ space.draw(R,0,0,0
 
 /* ---------- Start ---------- */
 setMood(0); setQuote(4); setGroup(-1); rw=innerWidth; resize();
-const open=()=>{ if(ready) return; resize(); if(ok) try{ [voice.g,grains.g].forEach(o=>o.visible=true); /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); bean.root.visible=true; R.render(scene,cam); bloom.draw(R,scene,cam,1); for(let i=0;i<6;i++) space.draw(R,i,0,0,0,1,mouse); space.hide(); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
+const open=()=>{ if(ready) return; resize(); if(ok) try{ voice.g.visible=true; /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); bean.root.visible=true; R.render(scene,cam); bloom.draw(R,scene,cam,1); for(let i=0;i<6;i++) space.draw(R,i,0,0,0,1,mouse); space.hide(); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
 if(TEST){ open(); window.__bo={ draw(t){ T=t; frame(0); theme(); frame(0); }, setGroup,setMood,measure,resize,get err(){ return R?.getContext().getError(); } }; }
 else Promise.race([ Promise.all([document.fonts.load('500 40px "Mona Sans"'),new Promise(r=>setTimeout(r,calm?0:900)),ok&&space.ready.catch(()=>{})]), new Promise(r=>setTimeout(r,2600)) ]).then(open,open);
