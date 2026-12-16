@@ -13,3 +13,6 @@ After editing anything in `src/`: `npm install`, then `npm run build`
 
 Client logos in `site/assets/logos/` were captured from beanorbit.com. Replace them with the original files, keeping the same names.
 Add `#no3d` to the address to see the version shown on devices without WebGL.
+
+Live site: https://mydhilisan1999.github.io/beanorbit-landing/
+Every push to `main` republishes the `site/` folder.
