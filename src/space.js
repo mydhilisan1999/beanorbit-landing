@@ -110,7 +110,7 @@ export function makeSpace({ env, sculptures, title, articles, layer, small, sky 
         /* the words hang in the same space: they swing round to face the camera as it arrives, each line from its own depth */
         const r=sm(-.46,-.1,d), l=sm(.1,.42,d), a=r*(1-l)*fade(p,r>.06&&l<.6,dt,1.7,.6); p.w.visible=a>.01; if(p.w.visible){ p.w.position.copy(p.home); p.w.position.x+=p.side*((1-r)*2.6+l*1.2); p.w.position.z+=(1-r)*-5+l*2.2; p.w.position.y-=(1-r)*1.1; p.w.rotation.set(0,p.side*((1-r)*.95-l*.5)-p.side*(narrow?0:.08),0); p.w.scale.setScalar(p.k);
           p.parts.forEach(c=>{ c.style.opacity=a; const z=+c.dataset.z; c.style.transform=`translate3d(${(p.side*(1-r)*z*.8).toFixed(1)}px,0,${((r-1)*z*3+l*z*2).toFixed(1)}px)`; }); } });
-      const ta=sm(-1.16,-1.02,s)*(1-sm(-.36,-.16,s))*fade(T0.userData,s>-1.2&&s<-.2,dt,2.7,.8); T0.visible=ta>.01; title.style.opacity=ta;
+      const ta=sm(-1.16,-1.02,s)*(1-sm(-.36,-.16,s))*fade(T0.userData,s>-1.2&&s<-.2,dt,2.0,.7); T0.visible=ta>.01; title.style.opacity=ta;
       R.render(scene,cam); css.render(words,cam);
     },
     hide(){ st.forEach(p=>{ p.w.visible=false; p.f=0; }); T0.visible=false; T0.userData.f=0; way[0]=null; css.render(words,cam); } };
