@@ -186,7 +186,7 @@ const glide=d=>{ const y=scrollY, L=stages(), to=d>0?L.find(v=>v>y+H*.2):L.filte
     if(!done){ at=mix(y,to,.5-.5*Math.cos(Math.PI*(leaves?Math.pow(k,.48):k))); scrollTo(0,at); if(k===1){ done=n; there=true; } }
     else if(n-done>(arrive?0:fq==null?700:hold)){ going=false; aim=soon=null; openAt=n; if(queued) glide(queued); return; } /* he has arrived, the stage can be read */
     requestAnimationFrame(go); }; go(); };
-addEventListener('wheel',e=>{ const d=Math.sign(e.deltaY), n=performance.now(), a=Math.abs(e.deltaY), gap=n-wheelAt, fresh=gap>140, same=a===notch&&a>=50, fades=a<notch; wheelAt=n; notch=a;
+addEventListener('wheel',e=>{ const d=Math.sign(e.deltaY), n=performance.now(), a=Math.abs(e.deltaY), gap=n-wheelAt, fresh=gap>140, same=a===notch&&a>=50, fades=a<notch; wheelAt=n; notch=a; if(busy&&!e.ctrlKey){ e.preventDefault(); return; }
   if(!d||e.ctrlKey||Math.abs(e.deltaX)>a||calm||flat()||!ready||!menu.hidden) return;
   if(!going&&(d>0?scrollY>=sec.contact.y-2:scrollY>sec.contact.y+2)){ freeAt=n; return; } /* the form and footer scroll freely */
   e.preventDefault(); if(busy) return;
@@ -198,9 +198,17 @@ addEventListener('wheel',e=>{ const d=Math.sign(e.deltaY), n=performance.now(), 
 /* ---------- Navigation: an orbit closes over the page, then opens on the new section ---------- */
 const menu=id('menu'), burger=id('burger');
 const toggle=o=>{ menu.hidden=!o; burger.setAttribute('aria-expanded',o); burger.setAttribute('aria-label',o?'Close menu':'Open menu'); document.body.classList.toggle('menu-open',o); if(o) $('a',menu).focus(); };
-burger.onclick=()=>toggle(menu.hidden); addEventListener('keydown',e=>{ if(e.key==='Escape'&&!menu.hidden){ toggle(false); burger.focus(); } });
+burger.onclick=()=>toggle(menu.hidden); addEventListener('keydown',e=>{ if(busy&&/^(Arrow|Page|Home|End| )/.test(e.key)) e.preventDefault(); if(!busy&&e.key==='Escape'&&!menu.hidden){ toggle(false); burger.focus(); } });
 const wipe=id('wipe'); let busy=false;
-document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a) return; const to=id(a.getAttribute('href').slice(1)); if(!to) return; e.preventDefault(); if(busy) return; if(!menu.hidden) toggle(false);
+/* Links in the menu: the opening screen itself comes back, draws its ring once more, and opens on the chosen section as it did on the first visit */
+const loader=id('loader'), moved=()=>new Promise(r=>{ const end=e=>{ if(e&&(e.target!==loader||e.propertyName!=='clip-path')) return; clearTimeout(late); loader.removeEventListener('transitionend',end); r(); }, late=setTimeout(end,1400); loader.addEventListener('transitionend',end); });
+const reload=async to=>{ busy=true; root.style.touchAction='none'; const t0=performance.now();
+  loader.getAnimations({ subtree:true }).forEach(a=>{ if(a.animationName){ a.play(); a.currentTime=-450; } }); document.body.classList.add('again'); await moved();
+  await new Promise(r=>setTimeout(r,Math.max(0,1650-performance.now()+t0))); if(!loader.isConnected) return; /* the ring is drawn */
+  if(!menu.hidden) toggle(false); scrollTo({ top:to.id==='services'&&!flat()?first():to.getBoundingClientRect().top+scrollY, behavior:'instant' }); sy=ty=scrollY; to.tabIndex=-1; to.focus({ preventScroll:true }); theme(); wake();
+  await new Promise(r=>setTimeout(r,120)); if(!loader.isConnected) return; /* the section is drawn behind it */
+  document.body.classList.remove('again'); await moved(); root.style.touchAction=''; busy=false; };
+document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a) return; const to=id(a.getAttribute('href').slice(1)); if(!to) return; e.preventDefault(); if(busy) return; if(!calm&&a.closest('.links,.menu')){ reload(to); return; } if(!menu.hidden) toggle(false);
   const jump=()=>{ scrollTo({top:to.getBoundingClientRect().top+scrollY,behavior:'instant'}); to.tabIndex=-1; to.focus({preventScroll:true}); theme(); wake(); };
   if(calm||!wipe.animate||Math.abs(to.getBoundingClientRect().top)<H*.6){ jump(); return; }
   busy=true; const x=(e.clientX||W/2)+'px',y=(e.clientY||H/2)+'px', o={ duration:560, easing:'cubic-bezier(.7,0,.2,1)', fill:'forwards' }; wipe.style.visibility='visible';
