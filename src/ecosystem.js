@@ -8,7 +8,7 @@ import { makeRocks } from './rocks.js';
 const { sin, cos, PI, min, max, abs, tan } = Math, clamp=(v,a=0,b=1)=>min(b,max(a,v)), mix=(a,b,k)=>a+(b-a)*k, sm=(a,b,v)=>{ v=clamp((v-a)/(b-a)); return v*v*(3-2*v); };
 const D=11, E=6.6, HUB=8.4, FLOOR=-.62, SIDE=[1,-1,1,-1,0];
 
-const NOISE=`float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+export const NOISE=`float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
   float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*n2(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.1; a*=.5; } return s; }`;
 const VIEW=`varying vec3 vN,vP,vO; varying vec2 vU; void main(){ vU=uv; vO=position; vec4 v=modelViewMatrix*vec4(position,1.); vP=v.xyz; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*v; }`;
@@ -69,11 +69,16 @@ export function makeEcosystem({ small, nebula, rock:grain, heads, says, nodes, c
 
   /* ---------- glass ---------- */
   const glassG=(w,h,r,d,b)=>{ const g=new THREE.ExtrudeGeometry(roundRect(w,h,r),{ depth:d, bevelSize:b, bevelThickness:b, bevelSegments:4, curveSegments:16 }); g.translate(0,0,-d/2); return g; };
-  const glassM=(w,h,r,k=1)=>mat(`uniform float uL,uA; varying vec3 vN,vP,vO; void main(){ vec3 n=normalize(vN), e=normalize(-vP); float side=1.-smoothstep(.5,.95,abs(dot(normalize(cross(dFdx(vO),dFdy(vO))),vec3(0.,0.,1.)))); float f=pow(1.-abs(dot(n,e)),2.2);
+  /* body, light rising from below, sheen, then the edge from its cool corner to its bright one, and the corner that keeps the violet of the place */
+  const GLASS={ violet:['.045,.040,.17','.13,.11,.46','.20,.18,.52','.42,.50,1.35','.92,.74,1.45',0],
+    cyan:['.020,.052,.140','.030,.165,.300','.100,.300,.430','.17,.74,1.06','.70,.97,1.10',.60],
+    ice:['.034,.056,.160','.090,.155,.370','.250,.330,.480','.44,.64,1.12','.88,.94,1.08',.55],
+    amber:['.046,.040,.104','.185,.118,.080','.330,.250,.170','1.02,.69,.26','1.10,.93,.68',.60] };
+  const glassM=(w,h,r,k=1,[g0,g1,g2,eA,eB,vio]=GLASS.violet)=>mat(`uniform float uL,uA; varying vec3 vN,vP,vO; void main(){ vec3 n=normalize(vN), e=normalize(-vP); float side=1.-smoothstep(.5,.95,abs(dot(normalize(cross(dFdx(vO),dFdy(vO))),vec3(0.,0.,1.)))); float f=pow(1.-abs(dot(n,e)),2.2);
       vec2 B=vec2(${(w/2).toFixed(3)},${(h/2).toFixed(3)}), q=abs(vO.xy)-B+${r.toFixed(3)}; float d=-(length(max(q,0.))+min(max(q.x,q.y),0.)-${r.toFixed(3)}); vec2 p=vO.xy/B;                /* distance to the border */
       float sheen=smoothstep(.0,.5,sin((p.x*.9+p.y*.7+vP.x*.10+.4)*2.6))*.5+smoothstep(.75,1.,sin((p.x*.8-p.y*.5+vP.x*.14)*3.1))*.35;
-      vec3 c=vec3(.045,.040,.17)+vec3(.13,.11,.46)*smoothstep(.5,-1.,p.y)+vec3(.20,.18,.52)*sheen*smoothstep(-1.,1.,p.y)*.55; float a=.30+.14*sheen+f*.35;
-      float edge=exp(-d*${(26/k).toFixed(1)}), halo=exp(-d*${(5.5/k).toFixed(1)}); vec3 ec=mix(vec3(.42,.50,1.35),vec3(.92,.74,1.45),smoothstep(-1.,1.,p.x*.6-p.y*.8));
+      vec3 c=vec3(${g0})+vec3(${g1})*smoothstep(.5,-1.,p.y)+vec3(${g2})*sheen*smoothstep(-1.,1.,p.y)*.55; float a=.30+.14*sheen+f*.35;
+      float edge=exp(-d*${(26/k).toFixed(1)}), halo=exp(-d*${(5.5/k).toFixed(1)}); vec3 ec=mix(vec3(${eA}),vec3(${eB}),smoothstep(-1.,1.,p.x*.6-p.y*.8));${vio?` ec=mix(ec,vec3(.50,.36,.98),smoothstep(.35,1.5,-p.x*.9-p.y*.8)*${vio.toFixed(2)});`:''}
       c+=ec*(edge*.55+halo*.13)*(.4+.8*uL); a+=edge*.35+halo*.08; float spark=pow(.5+.5*sin(p.x*2.2-p.y*2.9+1.2),6.); c=mix(c,ec*(.42+.95*spark)*(.45+.75*uL),side); a=mix(a,.92,side); gl_FragColor=vec4(c,clamp(a,0.,1.)*uA*uO); }`,{ uL:{value:0},uA:{value:1} });
   const PW=2.75,PH=3.1, panelG=glassG(PW,PH,.17,.09,.028);
 
@@ -81,23 +86,23 @@ export function makeEcosystem({ small, nebula, rock:grain, heads, says, nodes, c
   const uni=()=>({ uL:{value:0},uA:{value:1} });
   function layers(){ const g=new THREE.Group(), u=uni(), tilt=new THREE.Group(); tilt.rotation.x=.50; g.add(tilt);
     const m=mat(`uniform float uL,uA; varying vec2 vU; varying vec3 vP; void main(){ vec2 p=abs(vU-.5)*2.; float d=1.-max(p.x,p.y); vec2 q=fract(vU*15.)-.5; float dot_=smoothstep(.20,.05,length(q)), c0=exp(-dot(vU-.5,vU-.5)*5.), sw=exp(-pow((fract((vU.x+vU.y)*.5-uT*.10+vP.y*.2)-.5)*8.,2.));
-        vec3 c=mix(vec3(.20,.22,.95),vec3(.62,.46,1.15),vU.x*.6+vU.y*.4); float a=.17+.22*c0+.14*sw+dot_*(.30+.5*sw)+exp(-d*46.)*1.1+exp(-d*9.)*.22; gl_FragColor=vec4(c*(.85+.6*exp(-d*46.)),a*uL*uA*uO); }`,u,{ ...add, side:2 });
-    const e=mat(`uniform float uL,uA; varying vec2 vU; void main(){ vec2 p=abs(vU-.5)*2.; float d=1.-max(p.x,p.y); gl_FragColor=vec4(.50,.48,1.2,(exp(-d*40.)*.55+.05)*uL*uA*uO); }`,u,{ ...add, side:2 });
+        vec3 c=mix(vec3(.80,.48,.15),vec3(.98,.74,.40),vU.x*.6+vU.y*.4); c=mix(c,vec3(.46,.32,.80),smoothstep(.75,0.,vU.x+vU.y)*.35); c=mix(c,vec3(1.06,.92,.70),max(exp(-d*46.)*.8,dot_*.6)); float a=.17+.22*c0+.14*sw+dot_*(.30+.5*sw)+exp(-d*46.)*1.1+exp(-d*9.)*.22; gl_FragColor=vec4(c*(.85+.6*exp(-d*46.)),a*uL*uA*uO); }`,u,{ ...add, side:2 });
+    const e=mat(`uniform float uL,uA; varying vec2 vU; void main(){ vec2 p=abs(vU-.5)*2.; float d=1.-max(p.x,p.y); gl_FragColor=vec4(.90,.65,.32,(exp(-d*40.)*.55+.05)*uL*uA*uO); }`,u,{ ...add, side:2 });
     const pl=new THREE.PlaneGeometry(1.42,1.42), L=[-1,0,1].map(y=>{ const k=new THREE.Group(); [[m,0],[e,-.07]].forEach(([q,z])=>{ const b=mesh(pl,q,3,k); b.rotation.set(-PI/2,0,PI/4); b.position.y=z; }); tilt.add(k); return { k,y }; });
     return { g,u,update(t,w){ L.forEach(({k,y})=>{ k.position.y=y*mix(.10,.66,w)+.03*sin(t*.8+y*1.3); k.rotation.y=.07*sin(t*.35)+(1-w)*.8; }); } }; }
   function wave(){ const g=new THREE.Group(), u=uni(), nx=small?70:104, nz=small?30:44, H=`float hgt(vec2 p){ float a=exp(-pow(p.x-.42-.10*sin(uT*.3),2.)*5.5)*1.05+exp(-pow(p.x+.62,2.)*6.)*.52; a*=.72+.28*cos(p.y*1.9+uT*.25); return a+.085*sin(p.x*5.+uT*.8+p.y*3.)+.05*sin(p.y*7.-uT*.6); }`;
     const vs=`uniform float uT,uL,uPx; varying float vH,vZ,vX; ${H} void main(){ vec2 p=position.xy; float y=hgt(p)*(.12+.88*uL); vH=y; vZ=p.y; vX=p.x; vec3 q=vec3(p.x,-.92+y+(p.y+1.)*.32,-.30*p.y); vec4 v=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*v; gl_PointSize=uPx*.019/max(-v.z,.5)+.7; }`;
-    const col=`vec3 c=mix(vec3(.15,.24,.95),vec3(.44,.62,1.25),smoothstep(0.,.75,vH)); c=mix(c,vec3(.90,.82,1.3),smoothstep(.75,1.2,vH));`;
+    const col=`vec3 c=mix(vec3(.15,.40,.78),vec3(.50,.69,1.06),smoothstep(0.,.55,vH)); c=mix(c,vec3(.92,.96,1.08),smoothstep(.72,1.2,vH));`;
     const G=new THREE.PlaneGeometry(2.6,2,nx,nz); mesh(G,mat(`uniform float uL,uA; varying float vH,vZ,vX; void main(){ ${col} float a=(.02+.075*smoothstep(0.,1.1,vH))*smoothstep(1.3,1.1,abs(vX)); gl_FragColor=vec4(c,a*uL*uA*uO); }`,u,{ ...add, side:2 },vs),3,g);
     const a=[]; for(let j=0;j<=nz;j++) for(let i=0;i<=nx;i++) a.push(-1.27+2.54*i/nx,-1+2*j/nz,0);
     pts(a,mat(`uniform float uL,uA; varying float vH,vZ,vX; void main(){ float d=length(gl_PointCoord-.5)*2.; ${col} gl_FragColor=vec4(c,smoothstep(1.,.25,d)*(.14+.50*smoothstep(1.,-1.,vZ))*(.45+.55*smoothstep(0.,.8,vH))*smoothstep(1.28,1.12,abs(vX))*uL*uA*uO); }`,u,add,vs),4,g); return { g,u,update(){} }; }
   function ring(){ const g=new THREE.Group(), u=uni(), tilt=new THREE.Group(); tilt.rotation.set(-.95,.42,0); g.add(tilt);
     const body=mesh(new THREE.TorusGeometry(.80,.135,28,150),mat(`uniform float uL,uA; varying vec3 vN,vP; varying vec2 vU; ${NOISE} void main(){ vec3 n=normalize(vN), e=normalize(-vP); float f=pow(1.-clamp(dot(n,e),0.,1.),1.7), run=exp(-pow((fract(vU.x-uT*.06)-.5)*6.,2.)); vec2 q=vU*vec2(150.,16.); float s=smoothstep(.30,.06,length(fract(q)-.5))*step(.45,h2(floor(q)));
-        vec3 c=mix(vec3(.16,.15,.62),vec3(.66,.52,1.25),f); c+=vec3(.95,.86,1.3)*(s*(.35+.9*run)+run*f*.8); gl_FragColor=vec4(c,(.34+.5*f+.45*s)*uL*uA*uO); }`,u),3,tilt);
-    const line=mat(`uniform float uL,uA; varying vec2 vU; void main(){ float r=exp(-pow((fract(vU.x-uT*.10)-.5)*7.,2.)); gl_FragColor=vec4(mix(vec3(.40,.45,1.1),vec3(.95,.85,1.3),r),(.34+.85*r)*uL*uA*uO); }`,u,add), orb=[[1.08,.25,.1],[1.13,-.35,.5],[.60,.15,-.4]].map(([r,x,y])=>{ const k=new THREE.Group(); k.rotation.set(x,y,0); mesh(new THREE.TorusGeometry(r,.0055,6,160),line,4,k); const b=sprite(0xc9b8ff,.17,5,k); tilt.add(k); return { k,b,r }; });
+        vec3 c=mix(vec3(.05,.31,.54),vec3(.26,.88,1.10),f); c=mix(c,vec3(.18,.78,.76),.28*(.5+.5*sin(vU.x*6.2832+.8))); c+=vec3(.74,.98,1.08)*(s*(.35+.9*run)+run*f*.8); gl_FragColor=vec4(c,(.34+.5*f+.45*s)*uL*uA*uO); }`,u),3,tilt);
+    const line=mat(`uniform float uL,uA; varying vec2 vU; void main(){ float r=exp(-pow((fract(vU.x-uT*.10)-.5)*7.,2.)); gl_FragColor=vec4(mix(vec3(.19,.76,.98),vec3(.88,.99,1.08),r),(.34+.85*r)*uL*uA*uO); }`,u,add), orb=[[1.08,.25,.1],[1.13,-.35,.5],[.60,.15,-.4]].map(([r,x,y])=>{ const k=new THREE.Group(); k.rotation.set(x,y,0); mesh(new THREE.TorusGeometry(r,.0055,6,160),line,4,k); const b=sprite(0xb4f2ff,.17,5,k); tilt.add(k); return { k,b,r }; });
     return { g,u,update(t,w){ body.rotation.z=t*.16; tilt.rotation.z=(1-w)*1.2; orb.forEach(({b,r},i)=>{ const a=t*(.45-.1*i)+i*2.2; b.position.set(cos(a)*r,sin(a)*r,0); light(b,u.uL.value*u.uA.value); }); } }; }
 
-  const panels=[layers(),wave(),ring()].map((o,i)=>{ const g=new THREE.Group(), m=glassM(PW,PH,.17), k=new THREE.Group(); mesh(panelG,m,2,g); k.add(o.g); g.add(k); const aura=sprite(i===1?0x2c3fd0:0x5a34d8,4.6,1,g); aura.position.z=-.6; scene.add(g); return { g,m,o,aura,n:i+1 }; });
+  const panels=[layers(),wave(),ring()].map((o,i)=>{ const g=new THREE.Group(), m=glassM(PW,PH,.17,1,GLASS[['amber','ice','cyan'][i]]), k=new THREE.Group(); mesh(panelG,m,2,g); k.add(o.g); g.add(k); const aura=sprite([0x5f3d18,0x3059b4,0x0d6a9c][i],4.6,1,g); aura.position.z=-.6; scene.add(g); return { g,m,o,aura,n:i+1 }; });
 
   /* ---------- the core ---------- */
   function core(R){ const g=new THREE.Group(), u=uni(), air=sprite(0x4a2ce0,R*5.2,0,g), heart=sprite(0x8f7bff,R*1.5,3,g); air.position.z=-.5;

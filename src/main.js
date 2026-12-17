@@ -1,8 +1,8 @@
 import * as THREE from 'three';
+import { makePlanet } from './planet.js';
 import { studio, makeCore, makeBloom, makeServices } from './scene.js';
-import { makeSpace, warp } from './space.js';
-import { makeEcosystem } from './ecosystem.js';
-import { makeClarity } from './clarity.js';
+import { makeSpace } from './space.js';
+import { makeOrbit } from './orbit.js';
 import * as D from './data.js';
 
 const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>[...r.querySelectorAll(q)], id=i=>document.getElementById(i);
@@ -11,12 +11,10 @@ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,k)=>a+(b-a)*k, ease
 const el=(h)=>{ const t=document.createElement('template'); t.innerHTML=h.trim(); return t.content.firstChild; };
 
 /* ---------- Content ---------- */
-D.services.forEach((s,i)=>{
+D.services.filter(s=>D.tour.includes(s.name)).forEach((s,i)=>{
   id('svcIndex').append(el(`<button type="button" data-i="${i}">${s.name}</button>`));
-  id('svcPanels').append(el(`<article data-i="${i}" class="${i%2?'right':'left'}"><h3 data-z="90">${s.name}</h3><p data-z="50">${s.text}</p><ul data-z="20">${s.list.map(x=>`<li>${x}</li>`).join('')}</ul><a class="go" data-z="70" href="${s.url}">Read more</a></article>`));
+  id('svcPanels').append(el(`<article data-i="${i}" class="${i%2?'right':'left'}"><h3 data-z="90">${s.name}</h3><p data-z="50">${s.text}</p><ul data-z="20">${s.list.map(x=>`<li>${x}</li>`).join('')}</ul></article>`));
 });
-D.steps.forEach(t=>id('ecoSay').append(el(`<li>${t}</li>`)));
-D.nodes.forEach(n=>id('ecoNodes').append(el(`<li><a href="${D.services.find(s=>s.name===n).url}">${n}</a></li>`)));
 D.suite.forEach(([a,b])=>id('orbSay').append(el(`<div><h4>${a}</h4><p>${b}</p></div>`)));
 D.services.forEach(s=>id('orbNames').append(el(`<li>${s.name}</li>`)));
 ['All',...Object.keys(D.tech)].forEach((g,i)=>id('groups').append(el(`<button type="button" data-g="${i-1}">${g}</button>`)));
@@ -25,17 +23,22 @@ D.interests.forEach((n,i)=>id('chips').append(el(`<label><input type="checkbox" 
 const lit=id('lit'); lit.innerHTML=lit.textContent.split(' ').map(w=>`<span>${w}</span>`).join(' '); const litW=$$('span',lit);
 $$('.split>span').forEach((s,l)=>{ s.innerHTML=[...s.textContent].map((c,i)=>c===' '?' ':`<i style="--d:${l*110+i*26}ms">${c}</i>`).join(''); });
 
-const articles=$$('#svcPanels article');
+const articles=$$('#svcPanels article'), LAST=articles.length-1;
 const on=(box,i)=>(Array.isArray(box)?box:$$('[data-i]',box)).forEach(b=>{ const y=+b.dataset.i===i; b.classList.toggle('on',y); const k=b.matches('button')?b:$('button',b); k?.setAttribute('aria-pressed',y); if(b.matches('article,blockquote')) b.inert=!y; });
 
 /* ---------- Scroll map ---------- */
-/* The services flight starts LEAD stations early and lasts SPAN stations */
-const LEAD=.95, SPAN=6.65, flat=()=>document.body.classList.contains('flat');
+/* The services flight, measured in screens of scroll: the first service is reached after LEAD, each next one STEP later, the whole lasts SPAN.
+   On the way in he slows to a drift while the heading is up, then leaves it gently for the first service */
+const LEAD=1.5, STEP=1.45, SPAN=LEAD+STEP*LAST+1;
+const PATH=[[-.95,-1.12,.5],[-.5,-.85,.65],[-.05,-.58,.2],[.75,-.49,.10],[LEAD,0,.38/STEP]]; /* screens, place on the flight, pace there */
+const flight=q=>{ const x=q*STEP+LEAD; if(x>=LEAD) return q-.62*Math.sin(2*Math.PI*q)/(2*Math.PI); if(x<=PATH[0][0]) return PATH[0][1]+(x-PATH[0][0])*PATH[0][2];
+  let i=0; while(x>PATH[i+1][0]) i++; const [a,p,m]=PATH[i],[b,r,n]=PATH[i+1], d=b-a, t=(x-a)/d, u=t*t, w=u*t; return (2*w-3*u+1)*p+(w-2*u+t)*d*m+(3*u-2*w)*r+(w-u)*d*n; };
+const flat=()=>document.body.classList.contains('flat');
 let W,H,maxY,sec={},narrow;
 const root=document.documentElement;
 const measure=()=>{
   W=root.clientWidth; H=innerHeight; narrow=W<820||W/H<.85;
-  for(const k of ['top','about','open','services','eco','orb','why','stack','contact']){ const r=id(k).getBoundingClientRect(); sec[k]={ y:r.top+scrollY, h:r.height }; }
+  for(const k of ['top','about','open','services','eco','orb','stack','contact']){ const r=id(k).getBoundingClientRect(); sec[k]={ y:r.top+scrollY, h:r.height }; }
   maxY=root.scrollHeight-H;
 };
 const prog=(k)=>clamp((sy-sec[k].y)/(sec[k].h-H));
@@ -45,14 +48,14 @@ let sy=scrollY, ty=scrollY;
 let svc=-1, group=-1;
 const setSvc=i=>{ if(i===svc) return; svc=i; on(id('svcIndex'),i); on(articles,i); if(id('svcIndex').scrollWidth>id('svcIndex').clientWidth){ const b=id('svcIndex').children[i]; id('svcIndex').scrollTo({left:b.offsetLeft-24,behavior:calm?'auto':'smooth'}); } };
 const setGroup=g=>{ group=g; $$('button',id('groups')).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===g)); wake(); };
-id('svcIndex').onclick=e=>{ const b=e.target.closest('button'); if(b){ const s=sec.services; scrollTo({ top:s.y+(+b.dataset.i+LEAD)*(s.h-H)/SPAN, behavior:calm||flat()?'auto':'smooth' }); } };
+id('svcIndex').onclick=e=>{ const b=e.target.closest('button'); if(b){ const s=sec.services; scrollTo({ top:s.y+(+b.dataset.i*STEP+LEAD)*(s.h-H)/SPAN, behavior:calm||flat()?'auto':'smooth' }); } };
 id('groups').onclick=e=>{ const b=e.target.closest('button'); b&&setGroup(+b.dataset.g); };
 
 const themed=$$('[data-theme]').filter(e=>e!==document.body);
 const theme=()=>{ let t='night'; const m=H*.55; for(const e of themed){ if(!e.offsetHeight) continue; if(e.getBoundingClientRect().top<=m) t=e.dataset.theme; } if(document.body.dataset.theme!==t) document.body.dataset.theme=t; };
 
 /* ---------- 3D ---------- */
-let R,cam,scene,bean,bloom,space,eco,clear,ok=false,dpr=1;
+let R,cam,scene,bean,bloom,space,orbit,ok=false,dpr=1;
 const canvas=id('stage'), rig=new THREE.Group();
 try{
   if(location.hash==='#no3d') throw 0;
@@ -61,15 +64,12 @@ try{
   scene=new THREE.Scene(); scene.environment=studio(R); scene.environmentIntensity=.85; scene.add(rig);
   cam=new THREE.PerspectiveCamera(30,1,.1,60); cam.position.z=12;
   const key=new THREE.DirectionalLight(0xffffff,1.6); key.position.set(-4,6,6); const rim=new THREE.DirectionalLight(0x6f8bff,2.2); rim.position.set(6,-1,-3); scene.add(key,rim);
-  const cosmic=studio(R,true); bean=makeCore(); bloom=makeBloom(); rig.add(bean.root,bean.light);
-  space=makeSpace({ env:cosmic, sculptures:makeServices(), title:id('svcTitle'), articles, layer:id('world'), small:innerWidth<820, sky:'assets/space.webp' });
-  eco=makeEcosystem({ nebula:'assets/nebula.webp', rock:'assets/rock.webp', small:innerWidth<820, heads:[...id('ecoHead').children], says:$$('#ecoSay li'), nodes:$$('#ecoNodes li'),
-    center:{ title:id('orbTitle'), says:[...id('orbSay').children], names:$$('#orbNames li'), end:id('orbEnd') } });
-  clear=makeClarity({ kit:eco.kit, small:innerWidth<820, head:[...id('whyHead').children], says:$$('#whySay li'), end:id('whyEnd') });
-  ok=true;
+  const cosmic=studio(R,true); bean=makeCore(makePlanet(innerWidth<820)); bloom=makeBloom(); rig.add(bean.root,bean.light);
+  space=makeSpace({ env:cosmic, sculptures:makeServices().filter((o,i)=>D.tour.includes(D.services[i].name)), title:id('svcTitle'), articles, layer:id('world'), small:innerWidth<820, sky:'assets/space.webp' });
+  ok=true; if(!calm) try{ orbit=makeOrbit($('.orbit'),innerWidth<820); }catch(e){}
 }catch(e){ document.body.classList.add('flat'); }
 
-const size=()=>{ measure(); if(!ok) return; const w=canvas.clientWidth,h=canvas.clientHeight; R.setPixelRatio(dpr); R.setSize(w,h,false); R.autoClear=false; space.size(w,h,narrow,h*dpr/(2*Math.tan(Math.PI/12))); eco.size(w,h,narrow,h*dpr/(2*Math.tan(Math.PI/12))); clear.size(w,h,narrow); cam.aspect=w/h; cam.updateProjectionMatrix(); };
+const size=()=>{ measure(); if(!ok) return; const w=canvas.clientWidth,h=canvas.clientHeight; R.setPixelRatio(dpr); R.setSize(w,h,false); R.autoClear=false; space.size(w,h,narrow,h*dpr/(2*Math.tan(Math.PI/12))); cam.aspect=w/h; cam.updateProjectionMatrix(); orbit?.size(dpr); };
 dpr=Math.min(devicePixelRatio||1, innerWidth<820?1.5:1.75);
 
 /* Where the bean is, at each point in the story. x and y are fractions of half the screen. */
@@ -83,9 +83,12 @@ const keys=()=>{ const n=narrow, s=sec, e=(k,f=0)=>s[k].y+s[k].h*f;
    { at:s.services.y-H*.95, x:0, y:n?-.06:-.02, s:n?.64:1.3, rx:.04, ry:.3, rz:.2, open:1, orbit:.25, glow:1 },
    { at:s.services.y-H*.25, x:.2, y:1.2, s:.12, rx:0, ry:2.4, rz:.6, open:0, orbit:0, glow:1 },
    { at:s.services.y, x:.2, y:1.6, s:0, rx:0, ry:2.4, rz:.6, open:0, orbit:0, glow:0 },
+   ...(s.stack.h?[
    { at:s.stack.y-H*(n?.36:.78), x:0, y:n?-.12:-.1, s:0, rx:.15, ry:5.2, rz:-.4, open:0, orbit:0, glow:0 },
    { at:s.stack.y-H*.05, x:0, y:n?-.12:-.1, s:n?.52:.72, rx:.15, ry:6.3, rz:-.4, open:0, orbit:.3, glow:1 },
-   { at:e('stack',1)-H*.9, x:0, y:n?-.12:-.1, s:n?.52:.72, rx:.15, ry:6.9, rz:-.4, open:.03, orbit:.3, glow:1 },
+   { at:e('stack',1)-H*.9, x:0, y:n?-.12:-.1, s:n?.52:.72, rx:.15, ry:6.9, rz:-.4, open:.03, orbit:.3, glow:1 } ]
+   /* without the tech stack the core comes straight back for the contact section */
+   :[{ at:s.contact.y-H*(n?.5:.8), x:n?.3:.56, y:n?.72:.05, s:0, rx:.05, ry:5.2, rz:-.28, open:.1, orbit:0, glow:0 }]),
    { at:s.contact.y-H*.05, x:n?.3:.56, y:n?.72:.05, s:n?.62:big, rx:.05, ry:6.25, rz:-.28, open:n?.5:.62, orbit:.8, glow:1 },
    { at:maxY, x:n?.3:.56, y:n?2.4:1.3, s:n?.62:big, rx:.05, ry:6.4, rz:-.2, open:.8, orbit:.6, glow:1 },
   ]; };
@@ -106,7 +109,7 @@ function dom(dt,k){
   if(aq<H*1.6){ aboutIn.classList.toggle('seen',calm||aq>-H*.46); if(narrow) aboutC.forEach(c=>{ const f=calm?1:clamp((c.getBoundingClientRect().top+Math.min(c.offsetHeight,H*.05)-H*.27)/(H*.16)); c.style.filter=f<1?`opacity(${f.toFixed(3)})`:''; }); else{ if(aboutC[0].style.filter) aboutC.forEach(c=>c.style.filter=''); } aboutIn.style.opacity=narrow||calm?'':(1-ease(clamp((aq-H*.34)/(H*.44)))).toFixed(3); }
   id('open').classList.toggle('in',sy>sec.open.y-H*.25);
   /* names orbiting the bean */
-  if(sy>sec.stack.y-H&&sy<sec.stack.y+sec.stack.h){
+  if(sec.stack.h&&sy>sec.stack.y-H&&sy<sec.stack.y+sec.stack.h){
     /* stacked belts, so names pass each other without touching */
     const all=group<0, N=all?items.length:items.filter(i=>i.g===group).length, belts=narrow?(all?6:Math.min(4,Math.ceil(N/2))):(all?3:Math.min(2,Math.ceil(N/3)));
     const rx=narrow?W*.36:Math.min(W*.38,640), ry=narrow?H*.012:H*.066, step=narrow?H*.078:H*.185; let c=0;
@@ -131,21 +134,15 @@ function frame(dt){
     bean.light.position.copy(b.position);
     b.rotation.set(s.rx-mouse.y*.16,s.ry+mouse.x*.28+(1-I)*4,s.rz+(1-I)*-2);
     bean.update(T,{ open:clamp(s.open+mouse.near*.34+(sy<H?(1-I)*.1:0)), orbit:s.orbit*I, glow:s.glow }); }
-  /* services: scroll sets where the flight should be; a spring with weight carries the camera there */
-  const S=sec.services, lo=S.y-H*.95, hi=S.y+S.h-H*.12, inS=sy>lo&&sy<hi; let show=0;
-  if(inS){ const want=(sy-S.y)/(S.h-H)*SPAN-LEAD;
-    if(fq==null||Math.abs(want-fq)>7||TEST||calm){ fq=calm&&!TEST?clamp(Math.round(want),0,5):want; fv=0; if(TEST) fv=window.__BO_V||0; }
-    else for(let n=0;n<2;n++){ const h=dt/2; fv+=((want-fq)*30-fv*10.5)*h; fq+=fv*h; }
-    show=ease(clamp((sy-lo)/(H*.7)))*ease(clamp((hi-sy)/(H*.7))); setSvc(clamp(Math.round(fq),0,5)); }
-  /* the AI ride: pinned, so scroll only moves the camera along the track */
-  const V=sec.eco, eEnd=V.y+V.h-H, eLo=V.y-H*.8, oEnd=sec.orb.y+sec.orb.h-H, eHi=oEnd+H*.66, inE=sy>eLo&&sy<eHi; let eS=0,eq=0;
-  /* then straight on, through the core, to BeanOrbit itself */
-  let eu=0; if(inE&&sy>eEnd){ const p=sy<sec.orb.y?(sy-eEnd)/H:1+Math.min(1,(sy-sec.orb.y)/(sec.orb.h-H))*4.35; eu=p<1?p*p*(3-2*p)+.38*p*p*(p-1):warp(Math.min(5,p)); if(calm&&!TEST) eu=Math.round(Math.min(5,p)); }
-  if(inE){ eq=(sy-V.y)/(V.h-H)*4.5-.14; if(calm&&!TEST) eq=clamp(Math.round(eq),0,4); eS=ease(clamp((sy-eLo)/(H*.62)))*ease(clamp((eHi-sy)/(H*.58))); }
-  /* from complexity to clarity: the next pinned scene dissolves in as BeanOrbit rises out of view */
-  const yy=sec.why, cEnd=yy.y+yy.h-H, cHi=cEnd+H*.7, inC=sy>oEnd+H*.04&&sy<cHi; let cS=0,cr=0,cw=0;
-  if(inC){ cr=(sy-yy.y)/(yy.h-H)*5.42-.12; if(calm&&!TEST) cr=clamp(Math.round(cr),0,5); cw=cr<=0?0:warp(Math.min(5,cr)); cS=ease(clamp((sy-oEnd-H*.04)/(H*.62)))*ease(clamp((cHi-sy)/(H*.6))); }
-  if(any||inS||inE||inC||frame.was){ R.clear(); if(inS){ space.draw(R,warp(fq),fv,T,dt,show,mouse); R.clearDepth(); } else if(fq!=null){ fq=null; space.hide(); } if(any) R.render(scene,cam); if(b.visible) bloom.draw(R,scene,cam,s.glow*I); if(inE){ R.clearDepth(); eco.draw(R,eq,T,eS,mouse,Math.max(0,sy-oEnd),bloom,calm,eu,Math.max(0,sy-eEnd)); } if(inC){ R.clearDepth(); clear.draw(R,cr,cw,T,cS,mouse,Math.max(0,sy-cEnd),bloom,calm); } } frame.was=any||inS||inE||inC;
+  /* services: scroll only says where he should be next. Time decides how he gets there: he gathers way, glides at a steady pace, lingers by the heading
+     and at every service, and settles, however hard the wheel is turned. Left well behind, he picks up a little. The same in both directions */
+  const S=sec.services, lo=S.y-H*.95, hi=S.y+S.h-H*.78, inS=sy>lo&&sy<hi; let show=0;
+  if(inS){ const want=flight(((sy-S.y)/(S.h-H)*SPAN-LEAD)/STEP);
+    if(fq==null||Math.abs(want-fq)>8||TEST||calm){ fq=calm&&!TEST?clamp(Math.round(want),0,LAST):want; fv=0; if(TEST) fv=window.__BO_V||0; }
+    else for(let n=0;n<2;n++){ const h=dt/2, gap=want-fq, far=Math.abs(gap), stop=fq<-.26?-.52:clamp(Math.round(fq),0,LAST), pace=((going?1.3:.5)+.8*Math.max(0,far-1.25))*(1-((going?.5:.84)-.5*clamp((far-1.6)/.9))*Math.exp(-Math.pow((fq-stop)/.15,2))); fv+=(pace*Math.tanh(gap*(going?1.9:1.2)/pace)-fv)*(1-Math.exp(-4.5*h)); fq+=fv*h; }
+    show=ease(clamp((sy-lo)/(H*.7)))*ease(clamp((hi-sy)/(H*.7))); setSvc(clamp(Math.round(fq),0,LAST)); }
+  if(orbit&&scrollY+H>sec.eco.y&&scrollY<sec.eco.y+sec.eco.h) orbit.draw(T);
+  if(any||inS||frame.was){ R.clear(); if(inS){ space.draw(R,fq,fv*1.6,T,calm?0:dt,show,mouse); R.clearDepth(); } else if(fq!=null){ fq=null; space.hide(); } if(any) R.render(scene,cam); if(b.visible) bloom.draw(R,scene,cam,s.glow*I); } frame.was=any||inS;
 }
 
 /* ---------- Loop, with resolution that steps down on slow devices ---------- */
@@ -158,6 +155,20 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) live=fals
 addEventListener('scroll',()=>{ theme(); id('bar').classList.toggle('moved',scrollY>40); if(calm) wake(); },{passive:true});
 let rw=0; const resize=()=>{ size(); K=keys(); theme(); wake(); }; addEventListener('resize',()=>{ const w=innerWidth; if(w===rw&&narrow&&Math.abs(innerHeight-H)<140) return; rw=w; resize(); });
 new ResizeObserver(()=>{ measure(); K=keys(); }).observe($('main'));
+
+/* ---------- One wheel gesture, one stage: only moves the scroll position, the scenes follow it as they always have ---------- */
+const stages=()=>{ const at=(k,n,f)=>sec[k]?.h?Array.from({length:n},(_,i)=>sec[k].y+f(i)*(sec[k].h-H)):[];
+  return [0,sec.about.y,sec.open.y+H*.2,...at('services',LAST+2,i=>(i?LEAD+(i-1)*STEP:.2)/SPAN),sec.eco.y,...(sec.eco.h>H*1.15?[sec.eco.y+sec.eco.h-H]:[]),...at('orb',5,i=>i/4.35),...at('why',6,i=>(i+.12)/5.42),...at('stack',1,()=>.5),sec.contact.y]; };
+let going=false, queued=0, wheelAt=0, freeAt=0, notch=0;
+const glide=d=>{ const y=scrollY, L=stages(), to=d>0?L.find(v=>v>y+H*.2):L.filter(v=>v<y-H*.2).pop(); if(to==null) return; const t0=performance.now(), sv=sec.services, ms=clamp(1100+550*Math.abs(to-y)/H,1500,2300)*(y>=sv.y&&to>=sv.y&&y<sv.y+sv.h-H&&to<sv.y+sv.h-H?.78:1); let at=y, done=0; going=true; queued=0;
+  const go=()=>{ const n=performance.now(), k=Math.min(1,(n-t0)/ms); if(Math.abs(scrollY-at)>4){ going=false; return; } /* something else moved the page: leave it be */
+    if(!done){ at=mix(y,to,.5-.5*Math.cos(Math.PI*k)); scrollTo(0,at); if(k===1) done=n; }
+    else if(n-done>(fq==null?700:1500)){ going=false; if(queued) glide(queued); return; } /* he has arrived, the stage can be read */
+    requestAnimationFrame(go); }; go(); };
+addEventListener('wheel',e=>{ const d=Math.sign(e.deltaY), n=performance.now(), a=Math.abs(e.deltaY), fresh=n-wheelAt>140, same=a===notch&&a>=50; wheelAt=n; notch=a;
+  if(!d||e.ctrlKey||Math.abs(e.deltaX)>a||calm||flat()||!ready||!menu.hidden) return;
+  if(!going&&(d>0?scrollY>=sec.contact.y-2:scrollY>sec.contact.y+2)){ freeAt=n; return; } /* the form and footer scroll freely */
+  e.preventDefault(); if(busy) return; if(going){ if(fresh) queued=d; } else if(fresh||(same&&n-freeAt>900)) glide(d); },{passive:false});
 
 /* ---------- Navigation: an orbit closes over the page, then opens on the new section ---------- */
 const menu=id('menu'), burger=id('burger');
@@ -183,6 +194,6 @@ if(ok) space.ready.then(()=>{ if(ready&&!TEST){ if(fq==null){ space.draw(R,0,0,0
 
 /* ---------- Start ---------- */
 setGroup(-1); rw=innerWidth; resize();
-const open=()=>{ if(ready) return; resize(); if(ok) try{ /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); bean.root.visible=true; R.render(scene,cam); bloom.draw(R,scene,cam,1); for(let i=0;i<6;i++) space.draw(R,i,0,0,0,1,mouse); space.hide(); for(let i=0;i<5;i++) eco.draw(R,i,0,1,mouse,0,bloom,calm); for(let i=1;i<6;i++) eco.draw(R,4.4,0,1,mouse,0,bloom,calm,i); eco.draw(R,-1,0,1,mouse,0,bloom,calm); for(let i=0;i<6;i++) clear.draw(R,i,i,0,1,mouse,0,bloom,calm); clear.hide(); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
+const open=()=>{ if(ready) return; resize(); if(ok) try{ /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); bean.root.visible=true; R.render(scene,cam); bloom.draw(R,scene,cam,1); for(let i=0;i<=LAST;i++) space.draw(R,i,0,0,0,1,mouse); space.hide(); orbit?.draw(0); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
 if(TEST){ open(); window.__bo={ draw(t){ T=t; frame(0); theme(); frame(0); }, setGroup,measure,resize,get err(){ return R?.getContext().getError(); } }; }
-else Promise.race([ Promise.all([document.fonts.load('500 40px "Mona Sans"'),new Promise(r=>setTimeout(r,calm?0:900)),ok&&Promise.all([space.ready,eco.ready]).catch(()=>{})]), new Promise(r=>setTimeout(r,2600)) ]).then(open,open);
+else Promise.race([ Promise.all([document.fonts.load('500 40px "Mona Sans"'),new Promise(r=>setTimeout(r,calm?0:900)),ok&&space.ready.catch(()=>{})]), new Promise(r=>setTimeout(r,2600)) ]).then(open,open);

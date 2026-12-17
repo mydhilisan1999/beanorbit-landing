@@ -23,12 +23,12 @@
 
 <header class="bar" id="bar">
   <a class="logo" href="#top" aria-label="BeanOrbit, back to top"></a>
-  <nav class="links" aria-label="Main"><a href="#about">About Us</a><a href="#services">Services</a><a href="#stack">Tech Stack</a><a href="https://beanorbit.com/stories/">Stories</a><a href="#contact">Contact Us</a></nav>
+  <nav class="links" aria-label="Main"><a href="#about">About Us</a><a href="#services">Services</a><a href="https://beanorbit.com/stories/">Stories</a><a href="#contact">Contact Us</a></nav>
   <a class="btn small" data-magnet href="#contact">Get in touch</a>
   <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><i></i><i></i></button>
 </header>
 <div class="menu" id="menu" hidden>
-  <nav aria-label="Mobile"><a href="#about">About Us</a><a href="#services">Services</a><a href="#stack">Tech Stack</a><a href="https://beanorbit.com/stories/">Stories</a><a href="#contact">Contact Us</a></nav>
+  <nav aria-label="Mobile"><a href="#about">About Us</a><a href="#services">Services</a><a href="https://beanorbit.com/stories/">Stories</a><a href="#contact">Contact Us</a></nav>
 </div>
 
 <main>
@@ -53,7 +53,7 @@
   <div class="about-open" id="open">
     <div class="pin">
       <h3>Powering businesses with AI, automation and software solutions</h3>
-      <p class="open-text">Transform your business with affordable AI solutions, chatbot automation, and custom software development. We help you increase efficiency, reduce costs, and accelerate growth with smart, scalable technologies built for real-world impact.</p>
+      <p class="open-text">Transform your business with affordable AI solutions, agent automation, and custom software development. We help you increase efficiency, reduce costs, and accelerate growth with smart, scalable technologies built for real-world impact.</p>
     </div>
   </div>
 </section>
@@ -67,14 +67,23 @@
 
 <section class="ai" id="ai" data-theme="night">
   <div class="eco" id="eco" data-theme="core">
-    <div class="pin">
-      <div class="ai-head" id="ecoHead"><h2>Transform your business with AI</h2>
-        <p>Empower your business with intelligent automation, smarter decision-making, and seamless customer experiences.</p></div>
-      <ol class="eco-say" id="ecoSay"></ol>
-      <ul class="eco-nodes" id="ecoNodes" aria-label="Services"></ul>
-    </div>
+    <div class="ai-head"><h2>Transform your business with AI</h2>
+      <p>Empower your business with intelligent automation, smarter decision-making, and seamless customer experiences.</p></div>
+    <ul class="orbit" aria-label="Services">
+      <li>AI Agents</li>
+      <li>AI Automation</li>
+      <li>Software Development</li>
+      <li>Web Applications</li>
+      <li>DevOps</li>
+      <li class="voice">AI Voice</li>
+    </ul>
+    <ul class="topics">
+      <li><img src="assets/ai-layers.webp" width="520" height="520" alt=""><h3>Scale operations with modern AI solutions.</h3></li>
+      <li><img src="assets/ai-ring.webp" width="520" height="520" alt=""><h3>Improve workflows through intelligent automation.</h3></li>
+      <li><img src="assets/ai-wave.webp" width="616" height="520" alt=""><h3>Make smarter decisions with real-time insights.</h3></li>
+    </ul>
   </div>
-  <div class="orb" id="orb" data-theme="core">
+  <div class="orb" id="orb" data-theme="core" hidden="">
     <div class="pin">
       <h3 class="orb-title" id="orbTitle">Find out more about our services</h3>
       <div class="orb-say" id="orbSay"></div>
@@ -84,23 +93,7 @@
   </div>
 </section>
 
-<section class="why" id="why" data-theme="core">
-  <div class="pin">
-    <div class="why-head" id="whyHead"><h2>Higher efficiency, lower operational costs</h2>
-      <p>Efficiency is at the core of modern business success. Organizations that improve their workflows can deliver faster results while maintaining quality and consistency.</p>
-      <p>By adopting smart technologies and automation, businesses can simplify complex processes. This helps reduce manual effort and improves overall productivity.</p></div>
-    <ul class="reasons" id="whySay">
-      <li><h3>AI Chatbot Solutions for Business Growth</h3><p>Our AI chatbots enable seamless customer engagement with instant, intelligent interactions across websites and applications.</p></li>
-      <li><h3>Custom Software Solutions for Scalable Businesses</h3><p>We develop custom software solutions tailored to your unique business needs, aligning with your goals and operations.</p></li>
-      <li><h3>Scalable Virtualization Solutions for Cost Optimization</h3><p>Virtualization helps businesses optimize resources, reduce infrastructure costs, and build flexible, scalable digital environments without heavy physical investments.</p></li>
-      <li><h3>AI-Powered Operations Optimization for Business Growth</h3><p>AI-powered solutions streamline workflows, reduce manual work, and boost productivity for better business growth.</p></li>
-    </ul>
-    <div class="why-end" id="whyEnd"><h3>Innovative AI integration shaping business excellence</h3>
-      <ol><li>Digital products</li><li>Digital-first branding</li><li>Strategy and consultancy</li></ol></div>
-  </div>
-</section>
-
-<section class="stack" id="stack" data-theme="night">
+<section class="stack" id="stack" data-theme="night" hidden="">
   <div class="stack-head"><div><h2>Our tech stack</h2><p class="stack-say">Powerful AI, software, and web solutions designed for real business growth</p></div><div class="groups" id="groups" role="group" aria-label="Filter technologies"></div></div>
   <ul class="cloud" id="cloud" aria-label="Technologies we use"></ul>
 </section>

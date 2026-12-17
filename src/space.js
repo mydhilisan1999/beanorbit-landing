@@ -4,13 +4,13 @@ import { makeAstronaut } from './astronaut.js';
 import { glowTexture } from './scene.js';
 const { sin, cos, PI, min, max, abs, exp, tan } = Math, clamp=(v,a=0,b=1)=>min(b,max(a,v)), mix=(a,b,k)=>a+(b-a)*k, sm=(a,b,v)=>{ v=clamp((v-a)/(b-a)); return v*v*(3-2*v); };
 const NAVY=0x060a1c, FOV=42, DIST=11, DY=12.5, DZ=7, FOCUS=tan(FOV*PI/360)*DIST;
-const TINT=[0x7b5cff,0x4a6cff,0x8d5cff,0x6a64ff,0x4f78ff,0x7f58ff];
 
-/* s is the one number behind everything here: 0 is the first service, 5 the last. Every pose is a pure function of it, so scrolling back plays the journey in reverse. */
+/* s is the one number behind everything here: 0 is the first service, LAST the last. Every pose is a pure function of it, so scrolling back plays the journey in reverse. */
 const sway=s=>cos(PI*s), mid=s=>sin(PI*s)**2;
 export const warp=q=>q-.62*sin(2*PI*q)/(2*PI);          /* linger at each service, hurry between them */
 
 export function makeSpace({ env, sculptures, title, articles, layer, small, sky }){
+  const LAST=sculptures.length-1, LEN=LAST+3.4;
   const scene=new THREE.Scene(), words=new THREE.Scene(), cam=new THREE.PerspectiveCamera(FOV,1,.1,140);
   scene.environment=env; scene.environmentIntensity=.34; scene.fog=new THREE.Fog(NAVY,13,33);
   const key=new THREE.DirectionalLight(0xd3cfff,1.75), rim=new THREE.DirectionalLight(0x7446ff,6.2), under=new THREE.DirectionalLight(0x2c4cff,1.5); key.castShadow=true; key.shadow.mapSize.setScalar(small?1024:2048); key.shadow.bias=-.0006; key.shadow.normalBias=.02; key.shadow.radius=3; Object.assign(key.shadow.camera,{ left:-3.2,right:3.2,top:3.2,bottom:-3.2,near:1,far:22 }); scene.add(key,key.target,rim,rim.target,under,under.target);
@@ -53,20 +53,24 @@ export function makeSpace({ env, sculptures, title, articles, layer, small, sky 
 
   /* the line the astronaut is travelling along */
   const home=s=>new THREE.Vector3(sway(s),-DY*s,-DZ*s); let spread=1.9;
-  const path=new THREE.CatmullRomCurve3(Array.from({length:60},(_,i)=>home(-1.6+i/59*8.4).add(new THREE.Vector3(0,0,-2.6))));
+  const path=new THREE.CatmullRomCurve3(Array.from({length:60},(_,i)=>home(-1.6+i/59*LEN).add(new THREE.Vector3(0,0,-2.6))));
   const thread=new THREE.Mesh(new THREE.TubeGeometry(path,420,.02,6),new THREE.ShaderMaterial({ uniforms:{ uS:{value:0},uO:U.uO,uT:U.uT }, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, vertexShader:`varying float u; void main(){ u=uv.x; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader:`uniform float uS,uO,uT; varying float u; void main(){ float s=-1.6+u*8.4, d=uS-s; float done=exp(-max(d,0.)*1.7)*step(0.,d); float next=step(d,0.)*exp(d*1.3)*(.25+.5*smoothstep(.75,1.,sin(s*90.-uT*5.))); vec3 c=mix(vec3(.29,.36,1.),vec3(.66,.54,1.),done); gl_FragColor=vec4(c,(done*.85+next*.6)*uO); }` })); scene.add(thread);
+    fragmentShader:`uniform float uS,uO,uT; varying float u; void main(){ float s=-1.6+u*${LEN.toFixed(2)}, d=uS-s; float done=exp(-max(d,0.)*1.7)*step(0.,d); float next=step(d,0.)*exp(d*1.3)*(.25+.5*smoothstep(.75,1.,sin(s*90.-uT*5.))); vec3 c=mix(vec3(.29,.36,1.),vec3(.66,.54,1.),done); gl_FragColor=vec4(c,(done*.85+next*.6)*uO); }` })); scene.add(thread);
 
   const hero=makeAstronaut(glow,small); scene.add(hero.root);
 
   /* stations: each sculpture, its gate of light and its words share one place in the world */
   const gateG=new THREE.TorusGeometry(2.15,.022,10,140), gate2=new THREE.TorusGeometry(2.5,.009,8,140);
-  const st=sculptures.map((o,i)=>{ const side=i%2?1:-1, g=new THREE.Group(), h=new THREE.Group(), ringA=new THREE.Mesh(gateG,new THREE.MeshBasicMaterial(basic({ color:TINT[i] }))), ringB=new THREE.Mesh(gate2,new THREE.MeshBasicMaterial(basic({ color:0xb8b0d8 })));
-    const aura=new THREE.Sprite(new THREE.SpriteMaterial(basic({ map:glow, color:TINT[i] }))); aura.position.z=-1.6; const bead=new THREE.Sprite(new THREE.SpriteMaterial(basic({ map:glow, color:0xc9b8ff }))); bead.scale.setScalar(.5);
+  const st=sculptures.map((o,i)=>{ const side=i%2?1:-1, g=new THREE.Group(), h=new THREE.Group(), ringA=new THREE.Mesh(gateG,new THREE.MeshBasicMaterial(basic({ color:o.tint }))), ringB=new THREE.Mesh(gate2,new THREE.MeshBasicMaterial(basic({ color:0xb8b0d8 })));
+    const aura=new THREE.Sprite(new THREE.SpriteMaterial(basic({ map:glow, color:o.tint }))); aura.position.z=-1.6; const bead=new THREE.Sprite(new THREE.SpriteMaterial(basic({ map:glow, color:0xc9b8ff }))); bead.scale.setScalar(.5);
     h.add(o.g); g.add(h,ringA,ringB,aura,bead); scene.add(g); const w=new CSS3DObject(articles[i]); words.add(w); return { o,side,g,h,ringA,ringB,aura,bead,w,parts:[...articles[i].querySelectorAll('[data-z]')] }; });
   const T0=new CSS3DObject(title); words.add(T0);
   const css=new CSS3DRenderer({ element:layer });
 
+  /* headings come up in their own time, never faster than this however quickly the place is reached */
+  const fade=(o,on,dt,up,down)=>{ o.f=dt?clamp((o.f||0)+(on?dt/up:-dt/down)):on?1:0; return o.f*o.f*(3-2*o.f); };
+  /* his entrance has its own weight: he floats down beside the heading a little behind it, and slower than the camera */
+  const way=[null,0], drift=(x,dt)=>{ if(!dt||way[0]==null) way[0]=way[1]=x; const k=1-Math.exp(-dt/.75); way[0]+=(x-way[0])*k; way[1]+=(way[0]-way[1])*k; return way[1]; };
   const look=new THREE.Vector3(), v=new THREE.Vector3(), q=new THREE.Quaternion(), E=new THREE.Euler(), m4=new THREE.Matrix4(), sc=new THREE.Vector3(); let narrow=false, asp=1, ppu=96, lastS=null;
   const fly=(c,s,mx=0,my=0)=>{ const m=mid(s), a=sin(PI*s), far=narrow?0:.0;
     c.position.set(a*(narrow?2.2:4.6)+mx*.55, -DY*s+.35+m*4.6+my*.4, -DZ*s+DIST-m*1.6+far);
@@ -85,30 +89,30 @@ export function makeSpace({ env, sculptures, title, articles, layer, small, sky 
       U.uT.value=t; U.uO.value=o; thread.material.uniforms.uS.value=s; fly(cam,s,mouse.x,mouse.y); U.uC.value.copy(cam.position);
       R.shadowMap.enabled=true; const sp=clamp(vel,-1.6,1.6); U.uV.value.set(0,DY*sp*.16,DZ*sp*.16);
       [key,rim,under].forEach((l,i)=>{ l.target.position.copy(cam.position); l.position.copy(cam.position).add(v.set(...[[-5,7,7],[6,3,-7],[1,-7,3]][i])); l.target.updateMatrixWorld(); });
-      { const u=back.material.uniforms, k=u.uK.value, j=clamp((s+1)/6.6), m=mid(s), n=clamp(Math.round(s),0,5), rest=1-sm(.2,.6,abs(s-n)), spare=.5-k.x/2;
+      { const u=back.material.uniforms, k=u.uK.value, j=clamp((s+1)/(LAST+1.6)), m=mid(s), n=clamp(Math.round(s),0,LAST), rest=1-sm(.2,.6,abs(s-n)), spare=.5-k.x/2;
         back.visible=!!u.uM.value; u.uO.value=o; /* the crop glides across whatever the screen cannot show, and never past the edge */
         u.uA.value.set(.5+(narrow?mix(-.62,.1,j):mix(-.45,.45,j))*spare,.5); u.uP.value.set(mouse.x*.008+(narrow?0:sin(PI*s)*.012),mouse.y*.006+mix(.02,-.02,j)-m*.018);
         u.uD.value.set(narrow?.5:n%2?.74:.24,narrow?.3:.31,narrow?.9:.33,(narrow?.85:.9)*rest); }
       rock.forEach((r,i)=>{ m4.compose(r.p,q.setFromEuler(E.set(t*r.v+r.a,t*r.v*.7,r.a)),sc.setScalar(r.z*o*(1-sm(17,27,cam.position.distanceTo(r.p)))+1e-4)); rocks.setMatrixAt(i,m4); }); rocks.instanceMatrix.needsUpdate=true;
 
       /* astronaut: leans into the dive, climbs head-up on the way back, turns to each service on arrival */
-      const n=clamp(Math.round(s),0,5), near=1-sm(.12,.46,abs(s-n)), down=clamp(sp*1.5), up=clamp(-sp*1.5), m=mid(s), ent=max(0,-.55-s), out=max(0,s-5.42), half=FOCUS*asp;
-      const dive=clamp(max(m*.85*(1-up),down*.9)*(1-near*.5)+near*.12), climb=clamp(up*(1-near*.3)); hero.root.position.set(sway(s)*spread+sin(t*.5)*.08+(narrow?0:sm(-.1,-.5,s)*half*.34), -DY*s+sin(t*.8)*.1+ent*13-out*9+(narrow?FOCUS*.2:FOCUS*-.02)*(1-m*.5)-(narrow?.2:.75)*m, -DZ*s+(narrow?-.4:.5)-out*3);
+      const n=clamp(Math.round(s),0,LAST), near=1-sm(.12,.46,abs(s-n)), down=clamp(sp*1.5), up=clamp(-sp*1.5), m=mid(s), ent=drift(max(0,-.55-s),dt), out=max(0,s-LAST-.42), half=FOCUS*asp;
+      const dive=clamp(max(m*.85*(1-up),down*.9)*(1-near*.5)+near*.12), climb=clamp(up*(1-near*.3)); hero.root.position.set(sway(s)*spread+sin(t*.5)*.08+(narrow?0:sm(-.1,-.5,s)*half*.34), -DY*s+sin(t*.8)*.1+ent*16-out*9+(narrow?FOCUS*.2:FOCUS*-.02)*(1-m*.5)-(narrow?.2:.75)*m, -DZ*s+(narrow?-.4:.5)-out*3);
       hero.root.scale.setScalar(narrow?min(.62,half*.34):min(1.22,half*.165)); hero.root.visible=o>.02;
       /* same light direction, centred on him so his shadows stay sharp */
       key.target.position.copy(hero.root.position); key.position.copy(hero.root.position).add(v.set(-5,7,7)); key.target.updateMatrixWorld();
-      hero.pose(t,{ dive,climb,side:n%2?1:-1,look:near*(s>-.5&&s<5.5?1:0),power:clamp(.16+abs(sp)*1.1),bank:sin(PI*s)*-.34*(1-near)-sp*.06*sway(s)+near*(n%2?-.2:.2) });
+      hero.pose(t,{ dive,climb,side:n%2?1:-1,look:near*(s>-.5&&s<LAST+.5?1:0),power:clamp(.16+abs(sp)*1.1),bank:sin(PI*s)*-.34*(1-near)-sp*.06*sway(s)+near*(n%2?-.2:.2) });
 
       st.forEach((p,i)=>{ const d=s-i, on=abs(d)<1.25; p.g.visible=on; const e=sm(-.82,-.1,d), gone=sm(.16,.75,d);
         if(on){ p.h.scale.setScalar(p.size*mix(.55,1,e)); p.h.rotation.set(p.o.pitch*.8+d*.5,p.o.yaw+d*2.5+sin(t*.3)*.16,0); p.h.position.y=sin(t*.7+i)*.07; p.o.update(t,e);
           const k=p.size*(.3+.7*sm(-.7,-.16,d)), L=o*sm(-1.1,-.3,d)*(1-gone*.7); p.ringA.scale.setScalar(k*1.12); p.ringB.scale.setScalar(k*1.18); p.ringA.rotation.set(.35+d*1.1,p.side*-.35+d*.8,0); p.ringB.rotation.set(1.2-d,.4+t*.12,0);
           p.ringA.material.opacity=L*.95; p.ringB.material.opacity=L*.45; p.aura.scale.setScalar(p.size*11); p.aura.material.opacity=L*.3; const a=t*.7+d*5; p.bead.position.set(cos(a)*2.15*k*1.12,sin(a)*2.15*k*1.12,0).applyEuler(p.ringA.rotation); p.bead.material.opacity=L; }
         /* the words hang in the same space: they swing round to face the camera as it arrives, each line from its own depth */
-        const r=sm(-.46,-.1,d), l=sm(.1,.42,d), a=r*(1-l); p.w.visible=a>.01; if(p.w.visible){ p.w.position.copy(p.home); p.w.position.x+=p.side*((1-r)*2.6+l*1.2); p.w.position.z+=(1-r)*-5+l*2.2; p.w.position.y-=(1-r)*1.1; p.w.rotation.set(0,p.side*((1-r)*.95-l*.5)-p.side*(narrow?0:.08),0); p.w.scale.setScalar(p.k);
+        const r=sm(-.46,-.1,d), l=sm(.1,.42,d), a=r*(1-l)*fade(p,r>.06&&l<.6,dt,1.7,.6); p.w.visible=a>.01; if(p.w.visible){ p.w.position.copy(p.home); p.w.position.x+=p.side*((1-r)*2.6+l*1.2); p.w.position.z+=(1-r)*-5+l*2.2; p.w.position.y-=(1-r)*1.1; p.w.rotation.set(0,p.side*((1-r)*.95-l*.5)-p.side*(narrow?0:.08),0); p.w.scale.setScalar(p.k);
           p.parts.forEach(c=>{ c.style.opacity=a; const z=+c.dataset.z; c.style.transform=`translate3d(${(p.side*(1-r)*z*.8).toFixed(1)}px,0,${((r-1)*z*3+l*z*2).toFixed(1)}px)`; }); } });
-      const ta=sm(-1.02,-.66,s)*(1-sm(-.36,-.16,s)); T0.visible=ta>.01; title.style.opacity=ta;
+      const ta=sm(-1.16,-1.02,s)*(1-sm(-.36,-.16,s))*fade(T0.userData,s>-1.2&&s<-.2,dt,2.7,.8); T0.visible=ta>.01; title.style.opacity=ta;
       R.render(scene,cam); css.render(words,cam);
     },
-    hide(){ st.forEach(p=>p.w.visible=false); T0.visible=false; css.render(words,cam); } };
+    hide(){ st.forEach(p=>{ p.w.visible=false; p.f=0; }); T0.visible=false; T0.userData.f=0; way[0]=null; css.render(words,cam); } };
   return api;
 }
