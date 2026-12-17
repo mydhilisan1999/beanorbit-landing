@@ -50,9 +50,9 @@ const NOISE=`float H(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p
 
 /* Clear glass over deep blue: dark in the middle, light gathering at the edges, the core seen bent through the wall */
 function glass(inner){
-  return new THREE.ShaderMaterial({ transparent:true, depthWrite:false, uniforms:{ uC:{value:new THREE.Vector3()}, uS:{value:1}, uL:{value:1} },
+  return new THREE.ShaderMaterial({ transparent:true, depthWrite:false, uniforms:{ uC:{value:new THREE.Vector3()}, uS:{value:1}, uL:{value:1}, uK:{value:.2}, uQ:{value:0} },
     vertexShader:`attribute float aE; varying vec3 vN,vP,vO; varying float vE; void main(){ vE=aE; vO=position; vec4 v=modelViewMatrix*vec4(position,1.); vP=v.xyz; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*v; }`,
-    fragmentShader:`uniform vec3 uC; uniform float uS,uL; varying vec3 vN,vP,vO; varying float vE; ${NOISE}
+    fragmentShader:`uniform vec3 uC; uniform float uS,uL,uK,uQ; varying vec3 vN,vP,vO; varying float vE; ${NOISE}
       float win(vec3 r,vec3 d,float a,float b){ return smoothstep(a,b,dot(r,normalize(d))); }
       float ln(float d,float w){ float f=fwidth(d)+1e-5; return 1.-smoothstep(w*.3,w+f,abs(d)); }
       void main(){ vec3 n=normalize(vN), e=normalize(-vP), r=reflect(-e,n), to=(uC-vP)/uS; float c=clamp(dot(n,e),0.,1.), far=length(to), near=exp(-far*far*.9);
@@ -83,6 +83,11 @@ function glass(inner){
         float f=pow(1.-c,2.6), fine=pow(1.-c,7.); col+=edgeC*(f*${inner?'.26':'.52'}+fine*${inner?'.3':'.8'})*(1.-lip*.5); a+=f*${inner?'.28':'.55'}+fine*.3;
         float ro=exp(-pow((vE-.14)*9.,2.)), ri=exp(-pow((vE-.86)*9.,2.)), face=lip*(1.-smoothstep(.97,1.,vE)); float turn=.55+.45*sin(atan(vO.z,vO.y)*2.-.6);
         col+=mix(vec3(.22,.28,1.25),vec3(.80,.56,1.35),turn)*(ro*.72+ri*.5)*(.45+.55*turn)*lip+vec3(.20,.14,.85)*face*(.25+near*1.1); a+=(ro*.6+ri*.5)*lip+face*.14;
+        /* where this glass stands between the eye and the core, it holds the light back: the rounded lip almost fully, the thin wall in part */
+        float off=length(cross(to,e)), along=dot(to,-e), disc=smoothstep(uK+.008,uK-.008,off), lead=smoothstep(-.17,.05,along-sqrt(max(uK*uK-off*off,0.)));
+        float over=mix(smoothstep(-.02,.10,along),lead,disc)*uQ*smoothstep(uK+.16,uK-.02,off), body=smoothstep(.02,.16,vE);
+        vec3 rimC=vec3(.055,.040,.34)+mix(vec3(.20,.24,1.15),vec3(.62,.34,1.20),turn)*(ro*.62+ri*.50)+vec3(.95,.46,.95)*smoothstep(.62,1.,vE)*(1.-ri*.4)*.34*body, wallC=col*.42+vec3(.045,.030,.26);
+        col=mix(col,mix(wallC,rimC,body),over*.94); a=mix(a,mix(${inner?'.46':'.52'},.97,body),over); a*=1.-disc*(1.-lead);                    /* and where the core is nearer, it covers the glass */
         gl_FragColor=vec4(col,clamp(a,0.,.97));
       }` });
 }
@@ -117,22 +122,25 @@ export function glowTexture(){
   x.fillStyle=g; x.fillRect(0,0,128,128); return new THREE.CanvasTexture(c);
 }
 
+const EYE=new THREE.Vector3(0,0,12), sm=(a,b,v)=>{ v=min(1,max(0,(v-a)/(b-a))); return v*v*(3-2*v); };
 export function makeCore(){
   const root=new THREE.Group(), body=new THREE.Group(); root.add(body);
   const gi=glass(true), go=glass(false), add=THREE.AdditiveBlending, soft=glowTexture();
-  const kernel=new THREE.Group();
+  const kernel=new THREE.Group(); kernel.userData={ k:.52, q:0, p:1 };
   /* tell the glass where the light is, and how strong: read from where the animation has put it */
-  const see=m=>(r,sc,cam)=>{ const u=m.uniforms; u.uC.value.setFromMatrixPosition(kernel.matrixWorld).applyMatrix4(cam.matrixWorldInverse); u.uS.value=V.setFromMatrixScale(body.matrixWorld).x; u.uL.value=.5+kernel.scale.x*.5; m.uniformsNeedUpdate=true; };
+  const see=m=>(r,sc,cam)=>{ const u=m.uniforms; u.uC.value.setFromMatrixPosition(kernel.matrixWorld).applyMatrix4(cam.matrixWorldInverse); u.uS.value=V.setFromMatrixScale(body.matrixWorld).x; u.uL.value=.5+kernel.userData.k*.5; u.uK.value=.40*kernel.scale.x*kernel.userData.p; u.uQ.value=kernel.userData.q; m.uniformsNeedUpdate=true; };
   const half=sign=>{ const h=new THREE.Group(); [[shellPart(sign,0),gi,1],[shellPart(sign,1),go,3]].forEach(([g,m,o])=>{ const k=new THREE.Mesh(g,m); k.renderOrder=o; k.onBeforeRender=see(m); h.add(k); }); return h; };
   const R=half(1), L=half(-1); body.add(R,L,kernel);
 
   const pts=fib(72,.56);
   const nodes=inst(new THREE.SphereGeometry(.4,12,8), new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.95, depthWrite:false, blending:add }), pts.length); nodes.renderOrder=2; pts.forEach((p,i)=>nodes.setColorAt(i,new THREE.Color([0xd9ccff,0x7f95ff,0xffc9f4,0x8f84ff][i%4])));
+  /* sparks and threads stay out of the core's own disc, as before */
+  const disc={ uC:{value:new THREE.Vector3()}, uR:{value:.2} }, clear=m=>{ m.onBeforeCompile=h=>{ Object.assign(h.uniforms,disc); h.vertexShader=h.vertexShader.replace('void main() {','varying vec3 vQ; void main() {').replace('#include <project_vertex>','#include <project_vertex>\n vQ=mvPosition.xyz;').replace('#include <fog_vertex>',h.vertexShader.includes('<project_vertex>')?'#include <fog_vertex>':'vQ=mvPosition.xyz;\n#include <fog_vertex>'); h.fragmentShader=h.fragmentShader.replace('void main() {','uniform vec3 uC; uniform float uR; varying vec3 vQ; void main() { if(length(cross(uC,normalize(vQ)))<uR) discard;'); }; return m; };
   const base=pts.map((p,i)=>({p,s:.016+((i*7)%5)*.007}));
   kernel.add(nodes);
   const seg=[]; pts.forEach((a,i)=>pts.forEach((b,j)=>{ if(j>i&&a.distanceTo(b)<.235) seg.push(a,b); }));
   const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), new THREE.LineBasicMaterial({ color:0x1a1856, transparent:true, opacity:.5, depthWrite:false, blending:add })); lines.renderOrder=2;
-  kernel.add(lines);
+  kernel.add(lines); clear(nodes.material); clear(lines.material);
   /* a sphere of energy: pink and lavender currents, dust like a galaxy, two white-hot places */
   const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.40,14), new THREE.ShaderMaterial({ transparent:true, depthWrite:false, vertexShader:`varying vec3 o,n,e; void main(){ o=normalize(position); vec4 v=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); e=normalize(-v.xyz); gl_Position=projectionMatrix*v; }`,
     fragmentShader:`varying vec3 o,n,e; ${NOISE}
@@ -143,12 +151,12 @@ export function makeCore(){
         float h1=pow(max(dot(m,normalize(vec3(.60,.46,.65))),0.),26.), h2=pow(max(dot(m,normalize(vec3(-.74,-.30,.60))),0.),30.); k+=vec3(1.1,.84,.98)*(h1*.95+h2*.85);
         k+=mix(vec3(.52,.40,1.05),vec3(.95,.55,.98),smoothstep(.5,-.7,m.y))*(pow(f,2.4)*.95)+vec3(.50,.38,.62)*pow(c,3.)*.28;
         gl_FragColor=vec4(k,.93+.07*f);
-      }` })); core.renderOrder=2; kernel.add(core);
+      }` })); core.renderOrder=.9; kernel.add(core); core.onBeforeRender=(r,sc,cam)=>{ disc.uC.value.setFromMatrixPosition(kernel.matrixWorld).applyMatrix4(cam.matrixWorldInverse); disc.uR.value=.40*core.scale.x*V.setFromMatrixScale(kernel.matrixWorld).x; };
   /* two fine rings held close to the light */
   const arcs=(r,w,hue,phase)=>{ const g=new THREE.TorusGeometry(r,w,8,200), p=g.attributes.position, col=new Float32Array(p.count*3), A=new THREE.Color(hue[0]), B=new THREE.Color(hue[1]), c=new THREE.Color(); for(let i=0;i<p.count;i++){ const k=pow(.5+.5*cos(Math.atan2(p.getY(i),p.getX(i))*1.-phase),1.6); c.copy(A).lerp(B,k).multiplyScalar(.45+1.5*k); col.set([c.r,c.g,c.b],i*3); } g.setAttribute('color',new THREE.BufferAttribute(col,3)); return g; };
-  [[.66,.0055,1.25,.35,.4],[.80,.0045,1.75,-.5,2.6]].forEach(([r,w,x,y,o])=>{ const m=new THREE.Mesh(arcs(r,w,[0x3a45ff,0xffd2fb],o),new THREE.MeshBasicMaterial({ vertexColors:true, transparent:true, opacity:.9, depthWrite:false, blending:add })); m.rotation.set(x,y,0); m.renderOrder=2; kernel.add(m); });
+  [[.66,.0055,1.25,.35,.4],[.80,.0045,1.75,-.5,2.6]].forEach(([r,w,x,y,o])=>{ const m=new THREE.Mesh(arcs(r,w,[0x3a45ff,0xffd2fb],o),new THREE.MeshBasicMaterial({ vertexColors:true, transparent:true, opacity:.9, depthWrite:false, depthTest:false, blending:add })); m.rotation.set(x,y,0); m.renderOrder=2; kernel.add(m); });
   const light=new THREE.PointLight(0xc9a8ff, 6, 5, 1.8); /* added to the scene, not the object: hiding a light makes every material recompile */
-  const glow=new THREE.Sprite(new THREE.SpriteMaterial({ map:soft, color:new THREE.Color(.42,.20,.80).multiplyScalar(.75), transparent:true, depthWrite:false, blending:add })); glow.renderOrder=1.5; kernel.add(glow);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({ map:soft, color:new THREE.Color(.42,.20,.80).multiplyScalar(.75), transparent:true, depthWrite:false, blending:add })); glow.renderOrder=1.5; kernel.add(glow); clear(glow.material);
   /* the air around it, faintly lit */
   const air=new THREE.Sprite(new THREE.SpriteMaterial({ map:soft, color:0x3a2cff, transparent:true, opacity:.34, depthWrite:false, blending:add })); air.scale.setScalar(5.6); air.renderOrder=-2; body.add(air);
   /* miniature spheres: dark clear glass, lit on the side that faces the core */
@@ -177,11 +185,12 @@ export function makeCore(){
   return { root, light, update(t,s){
     const o=s.open;
     R.position.x=o*1.02; L.position.x=-o*1.02; R.rotation.y=o*.95; L.rotation.y=-o*.95; R.rotation.z=-o*.12; L.rotation.z=-o*.12;
-    const k=.52+o*.75; kernel.scale.setScalar(k);
+    const k=.52+o*.75, deep=1.2*sm(.03,.49,o)-.30*max(0,o-.6); kernel.userData.k=k; kernel.userData.q=min(1,max(0,(o-.06)/.22)); /* closed, it rests in the hollow; as the shells part it settles back between their inner rims. Straight back along the line of sight, so its place and size on screen hold */
+    kernel.position.copy(root.position).sub(EYE); const far=kernel.position.length(); kernel.position.normalize().applyQuaternion(Q.copy(root.quaternion).invert()).multiplyScalar(deep); kernel.scale.setScalar(k*(1+deep*root.scale.x/far));
     kernel.rotation.set(.2*sin(t*.3),t*.35,0);
     base.forEach(({p,s:z},i)=>{ const w=1+.1*sin(t*1.6+i*1.7)*o; place(nodes,i,p.x*w,p.y*w,p.z*w,z*(1+.5*sin(t*2.2+i))); }); nodes.instanceMatrix.needsUpdate=true;
     lines.material.opacity=.15+.5*o;
-    core.scale.setScalar(1+.07*sin(t*2.1));
+    core.scale.setScalar(kernel.userData.p=1+.07*sin(t*2.1));
     light.intensity=(3+10*o)*s.glow; glow.scale.setScalar(1.5+2.1*o); glow.material.opacity=(.35+.4*o)*s.glow;
     orbits.visible=s.orbit>.01; const q=s.orbit;
     orbits.scale.setScalar(.6+.4*q);

@@ -10,10 +10,9 @@ export const services=[
 /* Contact Us page: "Services Interested In" */
 export const interests=['Custom Software Development','AI Chatbot Development','AI Automation Services','Tech Hiring and Talent Solutions','Web Application Development','DevOps','Other'];
 /* Services page: "Transform Your Business with AI". c and m only set the colour and movement of the 3D ring */
-export const moods=[
- {k:'Scale operations with modern AI solutions.',c:['#7c5cff','#d9d0ff'],m:{amp:.6,f:3,v:1.4,j:.1}},
- {k:'Make smarter decisions with real-time insights.',c:['#2f7bff','#d6ecff'],m:{amp:.75,f:3,v:1.7,j:.05}},
- {k:'Improve workflows through intelligent automation.',c:['#ff8f5a','#fff0dc'],m:{amp:1.05,f:4,v:3.2,j:.1}}];
+export const steps=['Scale operations with modern AI solutions.','Make smarter decisions with real-time insights.','Improve workflows through intelligent automation.'];
+/* the services shown as nodes around the core, in the order of their icons */
+export const nodes=['AI Chatbots','AI Automation','Software Development','Web Applications','DevOps'];
 /* Services page: "Find out more about our services" */
 export const suite=[
  ['Why choose Beanorbit?','We combine technology, AI innovation, and business strategy to create solutions that help companies grow faster and operate smarter.'],
