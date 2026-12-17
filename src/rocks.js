@@ -39,9 +39,9 @@ export function makeRocks({ mat, small, url }){
       float c=clamp(dot(N,e),0.,1.), pit=smoothstep(.16,.74,cav), shade=vA*mix(.48,1.,pit), rim=pow(1.-c,1.5), j=(vH-.5)*.5;
       vec3 Lv=normalize(vec3(-.80,-.42+j,.16)), Lb=normalize(vec3(.84,.36-j,.12)), Lt=normalize(vec3(-.12,.84,.42)); float v=max(dot(n,Lv),0.), b=max(dot(n,Lb),0.), t=max(dot(n,Lt),0.);
       /* dark stone under a cool sky, then the two coloured lights, then their glint along sharp edges */
-      vec3 alb=mix(vec3(.50,.48,.62),vec3(1.,.97,1.08),pit); vec3 k=vec3(.012,.012,.034)*(.5+shade)+alb*vec3(.340,.335,.480)*pow(t,2.6)*shade*(.35+.65*smoothstep(.95,.35,c));
-      k+=alb*(vec3(.52,.24,.84)*(v*v*v*.62+v*rim*1.40)+vec3(.17,.29,.86)*(b*b*b*.24+b*rim*1.25))*shade;
-      float gv=pow(max(dot(n,normalize(Lv+e)),0.),16.), gb=pow(max(dot(n,normalize(Lb+e)),0.),16.); k+=(vec3(.70,.42,1.)*gv+vec3(.44,.62,1.12)*gb)*shade*shade*.85;
+      vec3 alb=mix(vec3(0.524,0.499,0.620),vec3(0.998,0.976,1.080),pit); vec3 k=vec3(0.020,0.017,0.034)*(.5+shade)+alb*vec3(0.388,0.364,0.480)*pow(t,2.6)*shade*(.35+.65*smoothstep(.95,.35,c));
+      k+=alb*(vec3(0.383,0.240,0.840)*(v*v*v*.62+v*rim*1.40)+vec3(0.449,0.349,0.860)*(b*b*b*.24+b*rim*1.25))*shade;
+      float gv=pow(max(dot(n,normalize(Lv+e)),0.),16.), gb=pow(max(dot(n,normalize(Lb+e)),0.),16.); k+=(vec3(0.560,0.420,1.000)*gv+vec3(0.713,0.617,1.120)*gb)*shade*shade*.85;
       float far=smoothstep(${farther.toFixed(1)},${near.toFixed(1)},-vP.z); gl_FragColor=vec4(k*${gain.toFixed(2)},far*uO); }`,{ uM:{value:tex} },{ depthWrite:true },
     `attribute float aO; varying vec3 vN,vP,vO; varying float vA,vH; void main(){ vO=position; vN=normal; vA=aO; vec3 w=modelMatrix[3].xyz; vH=fract(sin(length(modelMatrix[0].xyz)*91.7)*437.5); vec4 v=modelViewMatrix*vec4(position,1.); vP=v.xyz; gl_Position=projectionMatrix*v; }`);
   /* shape: which of the seven. as: which of the old rocks it stands in for. large: close enough to need every crater */

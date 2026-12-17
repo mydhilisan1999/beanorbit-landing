@@ -68,7 +68,7 @@ try{
   R.toneMapping=THREE.NeutralToneMapping; R.toneMappingExposure=1.08;
   scene=new THREE.Scene(); scene.environment=studio(R); scene.environmentIntensity=.85; scene.add(rig);
   cam=new THREE.PerspectiveCamera(30,1,.1,60); cam.position.z=12;
-  const key=new THREE.DirectionalLight(0xffffff,1.6); key.position.set(-4,6,6); const rim=new THREE.DirectionalLight(0x6f8bff,2.2); rim.position.set(6,-1,-3); scene.add(key,rim);
+  const key=new THREE.DirectionalLight(0xffffff,1.6); key.position.set(-4,6,6); const rim=new THREE.DirectionalLight(0xa994ff,2.2); rim.position.set(6,-1,-3); scene.add(key,rim);
   const cosmic=studio(R,true); bean=makeCore(makePlanet(innerWidth<820)); bloom=makeBloom(); rig.add(bean.root,bean.light);
   space=makeSpace({ env:cosmic, sculptures:makeServices().filter((o,i)=>D.tour.includes(D.services[i].name)), title:id('svcTitle'), articles, layer:id('world'), small:innerWidth<820, sky:'assets/space.webp' });
   ok=true; if(!calm) { try{ orbit=makeOrbit($('.orbit'),innerWidth<820); }catch(e){} try{ topics=makeTopics($('.topics'),innerWidth<820); }catch(e){} }
@@ -82,10 +82,10 @@ const keys=()=>{ const n=narrow, s=sec, e=(k,f=0)=>s[k].y+s[k].h*f;
   const big=n?1.05:1.42;
   return [
    { at:0, x:n?.22:.46, y:n?.34:.1, s:big, rx:.12, ry:-.42, rz:-.42, open:.05, orbit:1, glow:1 },
-   { at:s.about.y-H*.1, x:n?0:.64, y:n?.42:-.08, s:big*.86, rx:.1, ry:.1, rz:.35, open:.22, orbit:.75, glow:1 },
-   { at:s.open.y-H*.35, x:n?0:.5, y:n?.2:-.2, s:big*.86, rx:.06, ry:.1, rz:.3, open:.42, orbit:.5, glow:1 },
-   { at:s.open.y+H*.1, x:0, y:n?-.06:-.02, s:n?.64:1.3, rx:.04, ry:0, rz:n?.1:.2, open:1, orbit:.25, glow:1 },
-   { at:s.services.y-H*.95, x:0, y:n?-.06:-.02, s:n?.64:1.3, rx:.04, ry:.3, rz:.2, open:1, orbit:.25, glow:1 },
+   { at:s.about.y-H*.1, x:n?0:.64, y:n?.42:-.08, s:big*.86, rx:.1, ry:.1, rz:.35, open:.05, orbit:.75, glow:1 },
+   { at:s.open.y-H*.35, x:n?0:.5, y:n?.2:-.2, s:big*.86, rx:.06, ry:.1, rz:.3, open:.05, orbit:.5, glow:1 },
+   { at:s.open.y+H*.1, x:0, y:n?-.06:-.02, s:n?.64:1.3, rx:.04, ry:0, rz:n?.1:.2, open:.05, orbit:.5, glow:1 },
+   { at:s.services.y-H*.95, x:0, y:n?-.06:-.02, s:n?.64:1.3, rx:.04, ry:.3, rz:.2, open:.05, orbit:.5, glow:1 },
    { at:s.services.y-H*.25, x:.2, y:1.2, s:.12, rx:0, ry:2.4, rz:.6, open:0, orbit:0, glow:1 },
    { at:s.services.y, x:.2, y:1.6, s:0, rx:0, ry:2.4, rz:.6, open:0, orbit:0, glow:0 },
    ...(s.stack.h?[
@@ -133,20 +133,25 @@ function frame(dt){
   const s=sample(sy), I=1-Math.pow(1-intro,4), X=hw(), Y=hh(), b=bean.root, c=sy>sec.contact.y-H*1.05&&!calm?1:0, glow=s.glow*(1+c*.10*Math.sin(T*.55)); let any=false; if(sy>sec.contact.y-H*1.05) s.y=perchY();
   const bx=s.x*X, by=s.y*Y, dist=Math.hypot(mouse.x*X-bx,mouse.y*Y-by), hot=sy<H*.6&&!narrow?clamp(1-dist/(s.s*1.7)):0;
   mouse.near+=(hot-mouse.near)*k*.5; if(hot>.5&&!hintDone){ hintDone=true; id('hint').classList.add('gone'); }
-  b.visible=s.s>.01; if(!b.visible) bean.light.intensity=0; if(b.visible){ any=true;
+  b.visible=s.s>.01; if(!b.visible){ bean.light.intensity=0; spin=0; } if(b.visible){ any=true;
     b.position.set(bx,by+(calm?0:Math.sin(T*.7)*.07),mix(-14,0,I)); b.scale.setScalar(s.s*mix(.2,1,I));
     bean.light.position.copy(b.position);
     b.rotation.set(s.rx-mouse.y*.16+c*.05*Math.sin(T*.21),s.ry+mouse.x*.28+(1-I)*4+c*.11*Math.sin(T*.16),s.rz+(1-I)*-2+c*.035*Math.sin(T*.19));
-    bean.update(T,{ open:clamp(s.open+mouse.near*.34+(sy<H?(1-I)*.1:0)), orbit:s.orbit*I, glow }); }
+    /* from About on the shells stay shut, whatever the pointer does */
+    const ajar=1-ease(clamp((sy-H*.04)/(H*.3)));
+    /* Powering businesses: still shut, it turns slowly about its own axis. Going back to About it rolls home to the pose it has there */
+    const turn=sy<sec.services.y?ease(clamp((sy-sec.open.y+H*.35)/(H*.45))):0;
+    if(TEST) spin=T*.2*turn; else if(!calm){ spin+=dt*.2*turn; if(spin>Math.PI) spin-=2*Math.PI; spin-=clamp(spin*1.5,-.5,.5)*dt*(1-turn); }
+    bean.update(T,{ open:clamp(s.open+mouse.near*.34*ajar+(sy<H?(1-I)*.1:0)), orbit:s.orbit*I, glow, spin }); }
   /* services: scroll only says where he should be next. Time decides how he gets there: he gathers way, glides at a steady pace, lingers by the heading
      and at every service, and settles, however hard the wheel is turned. Left well behind, he picks up a little. The same in both directions */
-  const S=sec.services, lo=S.y-H*.95, hi=S.y+S.h-H*.78, inS=sy>lo&&sy<hi; let show=0;
-  if(inS){ const want=flight(((sy-S.y)/(S.h-H)*SPAN-LEAD)/STEP);
+  const S=sec.services, lo=S.y-H*.95, hi=S.y+S.h-H*.78, after=S.y+S.h-H*.04, inS=sy>lo&&sy<after; let show=0, sky=0, top=1; /* the sky holds until he has gone, then gives way to the backdrop, and the same backwards */
+  if(inS){ if(soon!=null&&sy<after-(after-hi)*.55) aim=soon; const want=flight(((Math.min(aim??sy,hi)-S.y)/(S.h-H)*SPAN-LEAD)/STEP);
     if(fq==null||Math.abs(want-fq)>8||TEST||calm){ fq=calm&&!TEST?clamp(Math.round(want),0,LAST):want; fv=0; if(TEST) fv=window.__BO_V||0; }
     else for(let n=0;n<2;n++){ const h=dt/2, gap=want-fq, far=Math.abs(gap), stop=fq<-.26?-.52:clamp(Math.round(fq),0,LAST), pace=((going?1.3:.5)+.8*Math.max(0,far-1.25))*(1-((going?(fq<-.26?.15:.5):.84)-.5*clamp((far-1.6)/.9))*Math.exp(-Math.pow((fq-stop)/.15,2))); fv+=(pace*Math.tanh(gap*(going?1.9:1.2)/pace)-fv)*(1-Math.exp(-4.5*h)); fq+=fv*h; }
-    show=ease(clamp((sy-lo)/(H*.7)))*ease(clamp((hi-sy)/(H*.7))); setSvc(clamp(Math.round(fq),0,LAST)); }
+    show=ease(clamp((sy-lo)/(H*.7)))*ease(clamp((hi-sy)/(H*.7))); top=clamp((sy-lo)/(H*.75)); sky=ease(clamp((sy-lo)/(H*.7)))*ease(clamp((after-sy)/(after-hi))); setSvc(clamp(Math.round(fq),0,LAST)); }
   if(scrollY+H>sec.eco.y&&scrollY<sec.eco.y+sec.eco.h){ orbit?.draw(T); topics?.draw(T); }
-  if(any||inS||frame.was){ R.clear(); if(inS){ space.draw(R,fq,fv*1.6,T,calm?0:dt,show,mouse); R.clearDepth(); } else if(fq!=null){ fq=null; space.hide(); } if(any) R.render(scene,cam); if(b.visible) bloom.draw(R,scene,cam,glow*I); } frame.was=any||inS;
+  if(any||inS||frame.was){ R.clear(); if(inS){ space.draw(R,fq,fv*1.6,T,calm?0:dt,show,mouse,sky,top); R.clearDepth(); } else if(fq!=null){ fq=null; space.hide(); } if(any) R.render(scene,cam); if(b.visible) bloom.draw(R,scene,cam,glow*I); } frame.was=any||inS;
 }
 
 /* ---------- Loop, with resolution that steps down on slow devices ---------- */
@@ -163,18 +168,32 @@ new ResizeObserver(()=>{ measure(); K=keys(); }).observe($('main'));
 /* ---------- One wheel gesture, one stage: only moves the scroll position, the scenes follow it as they always have ---------- */
 const stages=()=>{ const at=(k,n,f)=>sec[k]?.h?Array.from({length:n},(_,i)=>sec[k].y+f(i)*(sec[k].h-H)):[];
   return [0,sec.about.y,sec.open.y+H*.2,...at('services',LAST+2,i=>(i?LEAD+(i-1)*STEP:.2)/SPAN),sec.eco.y,...(sec.eco.h>H*1.15?[sec.eco.y+sec.eco.h-H]:[]),...at('orb',5,i=>i/4.35),...at('why',6,i=>(i+.12)/5.42),...at('stack',1,()=>.5),sec.contact.y]; };
-let going=false, queued=0, wheelAt=0, freeAt=0, notch=0, tour=false, there=false, openAt=0;
+/* aim: where the wheel is taking him within Our Services. He sets off for it at once, while the page is still easing into its own move */
+let aim=null, soon=null, spin=0, going=false, queued=0, wheelAt=0, freeAt=0, notch=0, tour=false, there=false, openAt=0;
 /* Our Services counts more strictly: whatever arrives within one turn of the wheel is one step, so no topic is ever passed over */
 const inTour=y=>y>=sec.services.y-2&&y<=sec.services.y+sec.services.h-H+2;
-const glide=d=>{ const y=scrollY, L=stages(), to=d>0?L.find(v=>v>y+H*.2):L.filter(v=>v<y-H*.2).pop(); if(to==null) return; const t0=performance.now(), sv=sec.services, ms=clamp(1100+550*Math.abs(to-y)/H,1500,2300)*(y>=sv.y&&to>=sv.y&&y<sv.y+sv.h-H&&to<sv.y+sv.h-H?.78:1); head=sv.y+.2/SPAN*(sv.h-H), leaves=Math.abs(y-head)<H*.08, hold=Math.abs(to-head)<2?700:1500; let at=y, done=0; going=true; queued=0; there=false; tour=inTour(y)||inTour(to);
-  const go=()=>{ const n=performance.now(), k=Math.min(1,(n-t0)/ms); if(Math.abs(scrollY-at)>4){ going=false; openAt=n; return; } /* something else moved the page: leave it be */
-    if(!done){ at=mix(y,to,.5-.5*Math.cos(Math.PI*(leaves?Math.pow(k,.48):k))); scrollTo(0,at); if(k===1){ done=n; there=true; } }
-    else if(n-done>(fq==null?700:hold)){ going=false; openAt=n; if(queued) glide(queued); return; } /* he has arrived, the stage can be read */
+/* From "Turn your ideas..." through to the Our Services heading, and back, the page answers the wheel at once: no pause to sit out on arrival,
+   a start that is already moving, and a new gesture on the way turns round or carries on from the speed it has */
+const first=()=>sec.services.y+.2/SPAN*(sec.services.h-H), inFlow=y=>y>=sec.about.y-2&&y<=first()+2;
+let flow=false, way=0, speed=0, low=0, run0=0;
+const stream=(y,to)=>{ const v0=speed, D=to-y, ms=1050+330*Math.abs(D)/H, v=Math.sign(D)===Math.sign(v0)&&Math.abs(v0)>Math.abs(D)/ms?Math.sign(D)*Math.min(Math.abs(v0),2.6*Math.abs(D)/ms):v0||D/ms*.9, me=++run0, rest=Math.abs(to-first())<2?700:0; let at=y, el=0, was=performance.now(), done=0; going=flow=true; queued=way=0; there=false; tour=inTour(to);
+  const go=()=>{ if(me!==run0) return; const n=performance.now(), dt=Math.min(120,n-was); was=n; if(Math.abs(scrollY-at)>4){ going=flow=false; speed=0; openAt=n; return; }
+    if(!done){ el+=dt; const k=way=Math.min(1,el/ms), q=k*k*(3-2*k), next=y+D*q+v*ms*k*(1-k)*(1-k); if(dt) speed=(next-at)/dt; at=next; scrollTo(0,at); if(k===1){ done=n; there=true; speed=0; } }
+    if(done&&n-done>=rest){ going=flow=false; openAt=n; if(queued) glide(queued); return; }
     requestAnimationFrame(go); }; go(); };
-addEventListener('wheel',e=>{ const d=Math.sign(e.deltaY), n=performance.now(), a=Math.abs(e.deltaY), gap=n-wheelAt, fresh=gap>140, same=a===notch&&a>=50; wheelAt=n; notch=a;
+const glide=d=>{ const y=scrollY, L=stages(), to=d>0?L.find(v=>v>y+H*.2):L.filter(v=>v<y-H*.2).pop(); aim=soon=null; if(to==null) return; if(inFlow(y)&&inFlow(to)){ stream(y,to); return; } speed=0; way=0; const arrive=inFlow(to)&&!inTour(to); const t0=performance.now(), me=++run0, sv=sec.services, ms=clamp(1100+550*Math.abs(to-y)/H,1500,2300)*(y>=sv.y&&to>=sv.y&&y<sv.y+sv.h-H&&to<sv.y+sv.h-H?.66:1); head=sv.y+.2/SPAN*(sv.h-H), leaves=Math.abs(y-head)<H*.08, hold=arrive?0:Math.abs(to-head)<2?700:1500; let at=y, done=0; going=true; queued=0; there=false; tour=inTour(y)||inTour(to); if(inTour(y)&&y<sv.y+sv.h-H-2) aim=to; else if(d<0&&inTour(to)) soon=to; /* from below: as soon as the sky is back */
+  const go=()=>{ if(me!==run0) return; const n=performance.now(), k=way=Math.min(1,(n-t0)/ms); if(Math.abs(scrollY-at)>4){ going=false; aim=soon=null; openAt=n; return; } /* something else moved the page: leave it be */
+    if(!done){ at=mix(y,to,.5-.5*Math.cos(Math.PI*(leaves?Math.pow(k,.48):k))); scrollTo(0,at); if(k===1){ done=n; there=true; } }
+    else if(n-done>(arrive?0:fq==null?700:hold)){ going=false; aim=soon=null; openAt=n; if(queued) glide(queued); return; } /* he has arrived, the stage can be read */
+    requestAnimationFrame(go); }; go(); };
+addEventListener('wheel',e=>{ const d=Math.sign(e.deltaY), n=performance.now(), a=Math.abs(e.deltaY), gap=n-wheelAt, fresh=gap>140, same=a===notch&&a>=50, fades=a<notch; wheelAt=n; notch=a;
   if(!d||e.ctrlKey||Math.abs(e.deltaX)>a||calm||flat()||!ready||!menu.hidden) return;
   if(!going&&(d>0?scrollY>=sec.contact.y-2:scrollY>sec.contact.y+2)){ freeAt=n; return; } /* the form and footer scroll freely */
-  e.preventDefault(); if(busy) return; if(going){ if(tour?there&&gap>450:fresh) queued=d; } else if(inTour(scrollY)){ if(gap>350||(same&&n-openAt>900)) glide(d); } else if(fresh||(same&&n-freeAt>900)) glide(d); },{passive:false});
+  e.preventDefault(); if(busy) return;
+  if(flow){ /* on the way between these two sections */ const back=d===-Math.sign(speed)||(there&&d<0), anew=fresh||(way>.3&&a>low*2+8); low=way<.3?a:Math.min(low,a); if(anew&&back){ low=a; glide(d); } else if(anew&&!there&&!tour&&way>.6){ low=a; glide(d); } else if(there&&gap>450) queued=d; return; }
+  if(!going&&inFlow(scrollY)&&n-openAt<300&&fades) return; /* the tail of the gesture that brought us here */
+  if(going&&!tour&&way<.6&&d>0&&scrollY<sec.about.y) return;
+  if(going){ if(tour&&there&&gap>450&&aim!=null&&inTour(aim)) glide(d); /* a new gesture once the last move is over: no pause to sit out */ else if(tour?there&&gap>450:fresh) queued=d; } else if(inTour(scrollY)){ if(gap>350||(same&&n-openAt>900)) glide(d); } else if(fresh||(same&&n-freeAt>900)) glide(d); },{passive:false});
 
 /* ---------- Navigation: an orbit closes over the page, then opens on the new section ---------- */
 const menu=id('menu'), burger=id('burger');
@@ -196,10 +215,10 @@ const form=id('form'), compose=()=>{ const f=new FormData(form), need=f.getAll('
 form.addEventListener('input',compose); form.addEventListener('submit',e=>e.preventDefault()); compose();
 
 /* On a slow connection the astronaut can arrive after the page opens: prepare him right away, while he is out of sight */
-if(ok) space.ready.then(()=>{ if(ready&&!TEST){ if(fq==null){ space.draw(R,0,0,0,0,1,mouse); space.hide(); R.clear(); frame.was=true; frame(0); } wake(); } },()=>console.warn('The astronaut model could not be loaded'));
+if(ok) space.ready.then(()=>{ if(ready&&!TEST){ space.prepare(R,()=>going).catch(()=>{}).then(()=>{ if(fq==null){ space.draw(R,0,0,0,0,1,mouse); space.draw(R,0,0,0,0,1,mouse,1,.5); space.hide(); R.clear(); frame.was=true; frame(0); } wake(); }); } },()=>console.warn('The astronaut model could not be loaded'));
 
 /* ---------- Start ---------- */
 setGroup(-1); rw=innerWidth; resize();
-const open=()=>{ if(ready) return; resize(); if(ok) try{ /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); bean.root.visible=true; R.render(scene,cam); bloom.draw(R,scene,cam,1); for(let i=0;i<=LAST;i++) space.draw(R,i,0,0,0,1,mouse); space.hide(); orbit?.draw(0); topics?.draw(0); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
+const open=()=>{ if(ready) return; resize(); if(ok) try{ /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); bean.root.visible=true; R.render(scene,cam); bloom.draw(R,scene,cam,1); for(let i=0;i<=LAST;i++) space.draw(R,i,0,0,0,1,mouse); space.draw(R,LAST,0,0,0,1,mouse,1,.5); space.hide(); orbit?.draw(0); topics?.draw(0); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
 if(TEST){ open(); window.__bo={ draw(t){ T=t; frame(0); theme(); frame(0); }, setGroup,measure,resize,get err(){ return R?.getContext().getError(); } }; }
 else Promise.race([ Promise.all([document.fonts.load('500 40px "Mona Sans"'),new Promise(r=>setTimeout(r,calm?0:900)),ok&&space.ready.catch(()=>{})]), new Promise(r=>setTimeout(r,2600)) ]).then(open,open);
