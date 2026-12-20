@@ -155,8 +155,8 @@ function frame(dt){
 }
 
 /* ---------- Loop, with resolution that steps down on slow devices ---------- */
-let last=0,live=false,ready=false,slow=0;
-const tick=t=>{ if(!live) return; const raw=(t-last)/1000; last=t; const dt=Math.min(.05,raw); frame(dt);
+let last=0,jam=0,live=false,ready=false,slow=0;
+const tick=t=>{ if(!live) return; const raw=(t-last)/1000; last=t; jam+=Math.max(0,raw*1000-60); /* time the page was too busy to listen */ const dt=Math.min(.05,raw); frame(dt);
   if(ok&&raw>.026&&raw<.5) slow++; else slow=Math.max(0,slow-.5); if(slow>50&&dpr>.8){ dpr=Math.max(.8,dpr*.8); slow=0; size(); }
   if(calm&&--calmLeft<0){ live=false; return; } requestAnimationFrame(tick); };
 let calmLeft=40; const wake=()=>{ calmLeft=40; if(!live&&!TEST&&!document.hidden){ live=true; last=performance.now(); requestAnimationFrame(tick); } };
@@ -169,33 +169,49 @@ new ResizeObserver(()=>{ measure(); K=keys(); }).observe($('main'));
 const stages=()=>{ const at=(k,n,f)=>sec[k]?.h?Array.from({length:n},(_,i)=>sec[k].y+f(i)*(sec[k].h-H)):[];
   return [0,sec.about.y,sec.open.y+H*.2,...at('services',LAST+2,i=>(i?LEAD+(i-1)*STEP:.2)/SPAN),sec.eco.y,...(sec.eco.h>H*1.15?[sec.eco.y+sec.eco.h-H]:[]),...at('orb',5,i=>i/4.35),...at('why',6,i=>(i+.12)/5.42),...at('stack',1,()=>.5),sec.contact.y]; };
 /* aim: where the wheel is taking him within Our Services. He sets off for it at once, while the page is still easing into its own move */
-let dirAt=0, turned=false, aim=null, soon=null, spin=0, going=false, queued=0, wheelAt=0, freeAt=0, notch=0, tour=false, there=false, openAt=0;
-/* Our Services counts more strictly: whatever arrives within one turn of the wheel is one step, so no topic is ever passed over */
+let aim=null, soon=null, spin=0, going=false, queued=0, dest=0, heading=0, there=false, openAt=0, freeAt=0;
+/* the gesture being read: when its last event came, its direction, its strongest and since then weakest event */
+let wheelAt=0, dirAt=0, notch=0, peak=0, low=0, rises=0, began=0, jamAt=0;
 const inTour=y=>y>=sec.services.y-2&&y<=sec.services.y+sec.services.h-H+2;
 /* From "Turn your ideas..." through to the Our Services heading, and back, the page answers the wheel at once: no pause to sit out on arrival,
    a start that is already moving, and a new gesture on the way turns round or carries on from the speed it has */
 const first=()=>sec.services.y+.2/SPAN*(sec.services.h-H), inFlow=y=>y>=sec.about.y-2&&y<=first()+2;
-let flow=false, way=0, speed=0, low=0, run0=0;
-const stream=(y,to)=>{ const v0=speed, D=to-y, ms=1050+330*Math.abs(D)/H, v=Math.sign(D)===Math.sign(v0)&&Math.abs(v0)>Math.abs(D)/ms?Math.sign(D)*Math.min(Math.abs(v0),2.6*Math.abs(D)/ms):v0||D/ms*.9, me=++run0, rest=Math.abs(to-first())<2?700:0; let at=y, el=0, was=performance.now(), done=0; going=flow=true; queued=way=0; there=false; tour=inTour(to);
-  const go=()=>{ if(me!==run0) return; const n=performance.now(), dt=Math.min(120,n-was); was=n; if(Math.abs(scrollY-at)>4){ going=flow=false; speed=0; openAt=n; return; }
-    if(!done){ el+=dt; const k=way=Math.min(1,el/ms), q=k*k*(3-2*k), next=y+D*q+v*ms*k*(1-k)*(1-k); if(dt) speed=(next-at)/dt; at=next; scrollTo(0,at); if(k===1){ done=n; there=true; speed=0; } }
-    if(done&&(n-done>=rest||n-wheelAt>160)){ going=flow=false; openAt=n; if(queued) glide(queued); return; }
+let flow=false, speed=0, run0=0;
+const stream=(y,to)=>{ const v0=speed, D=to-y, ms=1050+330*Math.abs(D)/H, v=Math.sign(D)===Math.sign(v0)&&Math.abs(v0)>Math.abs(D)/ms?Math.sign(D)*Math.min(Math.abs(v0),2.6*Math.abs(D)/ms):v0||D/ms*.9, me=++run0, rest=Math.abs(to-first())<2?700:0; let at=y, el=0, was=performance.now(), done=0; going=flow=true; queued=0; dest=to; heading=Math.sign(D); there=false;
+  const go=()=>{ if(me!==run0) return; const n=performance.now(), dt=Math.min(120,n-was); was=n; if(Math.abs(scrollY-at)>4){ going=flow=false; queued=speed=0; openAt=n; return; }
+    if(!done){ el+=dt; const k=Math.min(1,el/ms), q=k*k*(3-2*k), next=y+D*q+v*ms*k*(1-k)*(1-k); if(dt) speed=(next-at)/dt; at=next; scrollTo(0,at); if(k===1){ done=n; there=true; speed=0; } }
+    if(done&&(queued||n-done>=rest||n-wheelAt>160)){ going=flow=false; openAt=n; onward(); return; }
     requestAnimationFrame(go); }; go(); };
 /* already moving on the first frame, still settling softly at the end */
 const lift=k=>.4*(.5-.5*Math.cos(Math.PI*k))+.6*(1-(1-k)*(1-k));
-const glide=d=>{ const y=scrollY, L=stages(), to=d>0?L.find(v=>v>y+H*.2):L.filter(v=>v<y-H*.2).pop(); aim=soon=null; if(to==null) return; if(inFlow(y)&&inFlow(to)){ stream(y,to); return; } flow=false; /* a move that leaves that stretch takes over: the glide's flag must not outlive it */ speed=0; way=0; const arrive=inFlow(to)&&!inTour(to); const t0=performance.now(), me=++run0, sv=sec.services, ms=clamp(1100+550*Math.abs(to-y)/H,1500,2300)*(y>=sv.y&&to>=sv.y&&y<sv.y+sv.h-H&&to<sv.y+sv.h-H?.52:Math.min(y,to)>=sec.eco.y-2&&Math.max(y,to)<=sec.contact.y+2?.62:1); /* quicker between topics, and between Transform and what follows it */ head=sv.y+.2/SPAN*(sv.h-H), leaves=Math.abs(y-head)<H*.08, hold=arrive?0:Math.abs(to-head)<2?700:1500; let at=y, done=0; going=true; queued=0; there=false; tour=inTour(y)||inTour(to); if(inTour(y)&&y<sv.y+sv.h-H-2) aim=to; else if(d<0&&inTour(to)) soon=to; /* from below: as soon as the sky is back */
-  const go=()=>{ if(me!==run0) return; const n=performance.now(), k=way=Math.min(1,(n-t0)/ms); if(Math.abs(scrollY-at)>4){ going=false; aim=soon=null; openAt=n; return; } /* something else moved the page: leave it be */
+const glide=d=>{ const y=scrollY, to=step(d,flow&&going&&!there?dest:y); aim=soon=null; if(to==null) return; if(inFlow(y)&&inFlow(to)){ stream(y,to); return; } flow=false; /* a move that leaves that stretch takes over: the glide's flag must not outlive it */ speed=0; const arrive=inFlow(to)&&!inTour(to); const t0=performance.now(), me=++run0, sv=sec.services, ms=clamp(1100+550*Math.abs(to-y)/H,1500,2300)*(y>=sv.y&&to>=sv.y&&y<sv.y+sv.h-H&&to<sv.y+sv.h-H?.52:Math.min(y,to)>=sec.eco.y-2&&Math.max(y,to)<=sec.contact.y+2?.62:1); /* quicker between topics, and between Transform and what follows it */ head=sv.y+.2/SPAN*(sv.h-H), leaves=Math.abs(y-head)<H*.08, hold=arrive?0:Math.abs(to-head)<2?700:1500; let at=y, done=0; going=true; queued=0; dest=to; heading=d; there=false; if(inTour(y)&&y<sv.y+sv.h-H-2) aim=to; else if(d<0&&inTour(to)) soon=to; /* from below: as soon as the sky is back */
+  const go=()=>{ if(me!==run0) return; const n=performance.now(), k=Math.min(1,(n-t0)/ms); if(Math.abs(scrollY-at)>4){ going=false; queued=0; aim=soon=null; openAt=n; return; } /* something else moved the page: leave it be */
     if(!done){ at=mix(y,to,leaves?.5-.5*Math.cos(Math.PI*Math.pow(k,.48)):lift(k)); scrollTo(0,at); if(k===1){ done=n; there=true; } }
-    else if(n-done>(arrive?0:fq==null?700:hold)||n-wheelAt>160){ /* arrived and the wheel has gone quiet: the next turn is a new gesture, so answer it at once */ going=false; aim=soon=null; openAt=n; if(queued) glide(queued); return; } /* he has arrived, the stage can be read */
+    else if(queued||n-done>(arrive?0:fq==null?700:hold)||n-wheelAt>160){ /* arrived and the wheel has gone quiet: the next turn is a new gesture, so answer it at once */ going=false; aim=soon=null; openAt=n; onward(); return; } /* he has arrived, the stage can be read */
     requestAnimationFrame(go); }; go(); };
-addEventListener('wheel',e=>{ const d=Math.sign(e.deltaY), n=performance.now(), a=Math.abs(e.deltaY), gap=n-wheelAt, fresh=gap>140, same=a===notch&&a>=50, fades=a<notch; turned=d!==dirAt&&gap>60; dirAt=d; wheelAt=n; notch=a; /* a change of direction is always a new gesture, never the tail of the last one */ if(busy&&!e.ctrlKey){ e.preventDefault(); return; }
-  if(!d||e.ctrlKey||Math.abs(e.deltaX)>a||calm||flat()||!ready||!menu.hidden) return;
+/* The stop after the one he is heading for, never counted from a place in between. Gestures made on the way are counted, one back takes off one forward,
+   and they are played one stop at a time as each move lands */
+const step=(d,from)=>{ const L=stages(); return d>0?L.find(v=>v>from+H*.2):L.filter(v=>v<from-H*.2).pop(); };
+const more=d=>{ const L=stages(), i=L.reduce((b,v,j)=>Math.abs(v-dest)<Math.abs(L[b]-dest)?j:b,0); if(L[i+queued+d]!=null) queued+=d; };
+const onward=()=>{ const q=queued, d=Math.sign(q); queued=0; if(!d) return; glide(d); if(going) queued=q-d; };
+/* Is this event the start of a new gesture? A pause, a change of direction, or a swipe that had died down and clearly picks up again.
+   The last weak events of a swipe, a page that was busy for a moment, and an event without vertical movement are not */
+const begins=(d,a,n)=>{ const quiet=n-wheelAt, gap=quiet-(jam+Math.max(0,n-last-60)-jamAt), flip=d!==dirAt, rate=a/Math.max(1,quiet/17); wheelAt=n; jamAt=jam+Math.max(0,n-last-60);
+  let anew;
+  if(flip&&dirAt&&gap<=140&&(a<4||a<notch*.25)){ notch*=.7; return false; } /* a finger lifting off */
+  if(flip) anew=true;
+  else if(gap>140) anew=!(gap<600&&a<50&&a<=notch&&a*3<peak); /* the last of a fading swipe */
+  else { rises=low<peak*.35&&rate>low*2+8&&n-began>250?rises+1:0; anew=rises>1; }
+  dirAt=d; notch=a; if(anew){ began=n; peak=low=a; rises=0; } else if(a>peak) peak=low=a; else low=Math.min(low,a); return anew; };
+addEventListener('wheel',e=>{ const d=Math.sign(e.deltaY), n=performance.now(), a=Math.abs(e.deltaY)*(e.deltaMode===1?33:e.deltaMode===2?H:1);
+  if(e.ctrlKey) return; if(busy){ e.preventDefault(); if(d) begins(d,a,n); return; }
+  if(calm||flat()||!ready||!menu.hidden) return;
+  if(!d||Math.abs(e.deltaX)>Math.abs(e.deltaY)){ if(going) e.preventDefault(); return; } /* sideways: must not nudge the page off its move */
+  const same=a===notch&&a>=50, anew=begins(d,a,n);
   if(!going&&(d>0?scrollY>=sec.contact.y-2:scrollY>sec.contact.y+2)){ freeAt=n; return; } /* the form and footer scroll freely */
-  e.preventDefault(); if(busy) return;
-  if(flow){ /* on the way between these two sections */ const back=d===-Math.sign(speed)||(there&&d<0), anew=fresh||(way>.3&&a>low*2+8); low=way<.3?a:Math.min(low,a); if(anew&&back){ low=a; glide(d); } else if(anew&&!there&&!tour&&way>.6){ low=a; glide(d); } else if(there&&gap>450) queued=d; return; }
-  if(!going&&inFlow(scrollY)&&n-openAt<300&&fades) return; /* the tail of the gesture that brought us here */
-  if(going&&!tour&&way<.6&&d>0&&scrollY<sec.about.y) return;
-  if(going){ if(tour&&there&&(gap>450||turned)&&aim!=null&&inTour(aim)) glide(d); else if(tour&&!there&&turned) queued=d; /* turned back mid-way: go back once this move lands, so no topic is passed over */ /* a new gesture once the last move is over: no pause to sit out */ else if(tour?there&&gap>450:fresh) queued=d; } else if(inTour(scrollY)){ if(gap>350||turned||(same&&n-openAt>900)) glide(d); } else if(fresh||(same&&n-freeAt>900)) glide(d); },{passive:false});
+  e.preventDefault();
+  if(going){ if(!anew) return; if(flow&&!there&&!queued&&d!==heading) glide(d); /* turns round where it is */ else more(d); }
+  else if(anew||(same&&n-(inTour(scrollY)?openAt:freeAt)>900)) glide(d); },{passive:false});
 
 /* ---------- Navigation: an orbit closes over the page, then opens on the new section ---------- */
 const menu=id('menu'), burger=id('burger');
