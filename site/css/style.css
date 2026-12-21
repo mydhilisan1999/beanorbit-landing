@@ -57,7 +57,7 @@ main,footer{position:relative;z-index:2}
 .hero h1{transition:opacity 1s cubic-bezier(.33,1,.68,1),transform 1s cubic-bezier(.33,1,.68,1)}.hero h1.leave{opacity:0;transition:opacity .65s cubic-bezier(.76,0,.24,1)}
 .hero h1.enter{opacity:0;transform:translateX(-50px);transition:none}
 .hero-foot{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:24px 48px;opacity:0;translate:0 20px;transition:opacity .9s .9s,translate 1.1s .9s var(--out)}.ready .hero-foot{opacity:1;translate:none}
-.hero-foot p{max-width:49ch;font-size:15.5px}
+.hero-foot p{max-width:58ch;font-size:15.5px}
 .hero-foot .btn{min-height:46px;padding:0 22px;font-size:15px}
 .hint{position:absolute;right:var(--pad);bottom:calc(clamp(52px,10vh,100px) + 70px);font-size:15px;opacity:0;transition:opacity .6s 2s}.ready .hint{opacity:.9}.hint.gone{opacity:0!important;transition-delay:0s}
 
