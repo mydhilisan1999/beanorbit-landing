@@ -23,6 +23,17 @@ Object.values(D.tech).forEach((a,g)=>a.forEach(n=>id('cloud').append(el(`<li dat
 D.interests.forEach((n,i)=>id('chips').append(el(`<label><input type="checkbox" name="need" value="${n}" id="n${i}"><span>${n}</span></label>`)));
 const lit=id('lit'); lit.innerHTML=lit.textContent.split(' ').map(w=>`<span>${w}</span>`).join(' '); const litW=$$('span',lit);
 $$('.split>span').forEach((s,l)=>{ s.innerHTML=[...s.textContent].map((c,i)=>c===' '?' ':`<i style="--d:${l*110+i*26}ms">${c}</i>`).join(''); });
+/* the hero heading takes turns with the ones in data-rotate: it fades away, and the next one slides in from the left */
+const hTitle=$('.hero h1'), hTitles=[$$('span',hTitle).map(s=>s.textContent), ...(hTitle.dataset.rotate||'').split('||').filter(Boolean).map(h=>h.split('|'))];
+let hAt=0;
+const rotateTitle=()=>{ if(calm||hTitles.length<2) return;
+  setTimeout(function away(){ if(document.hidden||scrollY>innerHeight*.5){ setTimeout(away,1000); return; }
+    hTitle.classList.add('leave');
+    setTimeout(()=>{ hAt=(hAt+1)%hTitles.length; const h=hTitles[hAt];
+      hTitle.innerHTML=h.map((t,l)=>`<span aria-hidden="true">${[...t].map((c,i)=>c===' '?' ':`<i style="--d:${l*110+i*26}ms">${c}</i>`).join('')}</span>`).join('');
+      hTitle.setAttribute('aria-label',h.join(' ')); hTitle.classList.replace('leave','enter'); hTitle.offsetWidth; hTitle.classList.remove('enter');
+      setTimeout(away,7000); },650);
+  },7000); };
 
 const articles=$$('#svcPanels article'), LAST=articles.length-1;
 const on=(box,i)=>(Array.isArray(box)?box:$$('[data-i]',box)).forEach(b=>{ const y=+b.dataset.i===i; b.classList.toggle('on',y); const k=b.matches('button')?b:$('button',b); k?.setAttribute('aria-pressed',y); if(b.matches('article,blockquote')) b.inert=!y; });
@@ -245,6 +256,6 @@ if(ok) space.ready.then(()=>{ if(ready&&!TEST){ space.prepare(R,()=>going).catch
 
 /* ---------- Start ---------- */
 setGroup(-1); rw=innerWidth; resize();
-const open=()=>{ if(ready) return; resize(); if(ok) try{ /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); bean.root.visible=true; R.render(scene,cam); bloom.draw(R,scene,cam,1); for(let i=0;i<=LAST;i++) space.draw(R,i,0,0,0,1,mouse); space.draw(R,LAST,0,0,0,1,mouse,1,.5); space.hide(); orbit?.draw(0); topics?.draw(0); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); };
+const open=()=>{ if(ready) return; resize(); if(ok) try{ /* draw everything once behind the loader, so nothing is prepared mid-scroll */ const cull=[]; scene.traverse(o=>{ if(o.frustumCulled){ o.frustumCulled=false; cull.push(o); } }); bean.root.visible=true; R.render(scene,cam); bloom.draw(R,scene,cam,1); for(let i=0;i<=LAST;i++) space.draw(R,i,0,0,0,1,mouse); space.draw(R,LAST,0,0,0,1,mouse,1,.5); space.hide(); orbit?.draw(0); topics?.draw(0); R.clear(); frame.was=true; cull.forEach(o=>o.frustumCulled=true); }catch(e){} ready=true; document.body.classList.add('ready'); wake(); rotateTitle(); };
 if(TEST){ open(); window.__bo={ draw(t){ T=t; frame(0); theme(); frame(0); }, setGroup,measure,resize,get err(){ return R?.getContext().getError(); } }; }
 else Promise.race([ Promise.all([document.fonts.load('500 40px "Mona Sans"'),new Promise(r=>setTimeout(r,calm?0:900)),ok&&space.ready.catch(()=>{})]), new Promise(r=>setTimeout(r,2600)) ]).then(open,open);
