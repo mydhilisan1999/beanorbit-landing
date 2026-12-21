@@ -226,7 +226,7 @@ const reload=async to=>{ busy=true; root.style.touchAction='none'; const t0=perf
   if(!menu.hidden) toggle(false); scrollTo({ top:to.id==='services'&&!flat()?first():to.getBoundingClientRect().top+scrollY, behavior:'instant' }); sy=ty=scrollY; to.tabIndex=-1; to.focus({ preventScroll:true }); theme(); wake();
   await new Promise(r=>setTimeout(r,120)); if(!loader.isConnected) return; /* the section is drawn behind it */
   document.body.classList.remove('again'); await moved(); root.style.touchAction=''; busy=false; };
-document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a) return; const to=id(a.getAttribute('href').slice(1)); if(!to) return; e.preventDefault(); if(busy) return; if(!calm&&a.closest('.links,.menu,.hero-foot .row,.bar > .btn')){ reload(to); return; } if(!menu.hidden) toggle(false);
+document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a) return; const to=id(a.getAttribute('href').slice(1)); if(!to) return; e.preventDefault(); if(busy) return; if(!calm&&a.closest('.links,.menu,.hero-foot .row,.bar > .btn,.bar > .logo')){ reload(to); return; } if(!menu.hidden) toggle(false);
   const jump=()=>{ scrollTo({top:to.getBoundingClientRect().top+scrollY,behavior:'instant'}); to.tabIndex=-1; to.focus({preventScroll:true}); theme(); wake(); };
   if(calm||!wipe.animate||Math.abs(to.getBoundingClientRect().top)<H*.6){ jump(); return; }
   busy=true; const x=(e.clientX||W/2)+'px',y=(e.clientY||H/2)+'px', o={ duration:560, easing:'cubic-bezier(.7,0,.2,1)', fill:'forwards' }; wipe.style.visibility='visible';
