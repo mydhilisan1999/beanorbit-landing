@@ -100,9 +100,9 @@ const keys=()=>{ const n=narrow, s=sec, e=(k,f=0)=>s[k].y+s[k].h*f;
    { at:s.stack.y-H*(n?.36:.78), x:0, y:n?-.12:-.1, s:0, rx:.15, ry:5.2, rz:-.4, open:0, orbit:0, glow:0 },
    { at:s.stack.y-H*.05, x:0, y:n?-.12:-.1, s:n?.52:.72, rx:.15, ry:6.3, rz:-.4, open:0, orbit:.3, glow:1 },
    { at:e('stack',1)-H*.9, x:0, y:n?-.12:-.1, s:n?.52:.72, rx:.15, ry:6.9, rz:-.4, open:.03, orbit:.3, glow:1 } ]
-   :[{ at:s.contact.y-H*1.05, x:rest.x, y:0, s:0, rx:.05, ry:5.95, rz:-.28, open:n?.5:.62, orbit:.8, glow:1 }, { at:s.contact.y-H*.98, x:rest.x, y:0, s:rest.s*.84, rx:.05, ry:5.95, rz:-.28, open:n?.5:.62, orbit:.8, glow:1 }]),
-   { at:s.contact.y, x:rest.x, y:0, s:rest.s, rx:.05, ry:6.25, rz:-.28, open:n?.5:.62, orbit:.8, glow:1 },
-   { at:maxY, x:rest.x, y:0, s:rest.s, rx:.05, ry:6.4, rz:-.24, open:n?.5:.62, orbit:.8, glow:1 },
+   :[{ at:s.contact.y-H*1.05, x:rest.x, y:0, s:0, rx:.05, ry:5.95, rz:-.28, open:n?.5:.62, orbit:0, glow:1 }, { at:s.contact.y-H*.98, x:rest.x, y:0, s:rest.s*.84, rx:.05, ry:5.95, rz:-.28, open:n?.5:.62, orbit:0, glow:1 }]),
+   { at:s.contact.y, x:rest.x, y:0, s:rest.s, rx:.05, ry:6.25, rz:-.28, open:n?.5:.62, orbit:0, glow:1 },
+   { at:maxY, x:rest.x, y:0, s:rest.s, rx:.05, ry:6.4, rz:-.24, open:n?.5:.62, orbit:0, glow:1 },
   ]; };
 let K=[]; const st={};
 const sample=y=>{ let i=0; while(i<K.length-2&&K[i+1].at<=y) i++; const a=K[i],b=K[i+1],k=ease(clamp((y-a.at)/Math.max(1,b.at-a.at))); for(const p in a) st[p]=mix(a[p],b[p],k); return st; };
@@ -144,13 +144,13 @@ function frame(dt){
     b.rotation.set(s.rx-mouse.y*.16+c*.05*Math.sin(T*.21),s.ry+mouse.x*.28+(1-I)*4+c*.11*Math.sin(T*.16),s.rz+(1-I)*-2+c*.035*Math.sin(T*.19));
     /* once the Hero is left the shells stay shut, whatever the pointer does */
     const ajar=1-ease(clamp((sy-H*.04)/(H*.3)));
-    /* Powering businesses: still shut, it turns slowly about its own axis. Going back to the Hero it rolls home to the pose it has there */
+    /* Powering businesses: still shut, and its orbit holds still: no turn about its axis, and the lights on the rings pause */
     const turn=sy<sec.services.y?ease(clamp((sy-sec.open.y+H*.35)/(H*.45))):0;
-    if(TEST) spin=T*.2*turn; else if(!calm){ spin+=dt*.2*turn; if(spin>Math.PI) spin-=2*Math.PI; spin-=clamp(spin*1.5,-.5,.5)*dt*(1-turn); }
+    if(TEST) spin=0; else if(!calm) spin-=clamp(spin*1.5,-.5,.5)*dt; ringT+=dt*(1-turn);
     if(sy>2){ if(!held.on){ held.on=true; held.q.copy(held.shown); held.w=1; } } else { held.on=false; held.w*=calm?0:Math.exp(-dt*5); if(held.w<.002) held.w=0; }
     /* on its way to Services it lets go, and turns as it always has */
     const fly=1-ease(clamp((sy-sec.services.y+H*.95)/(H*.5)));
-    bean.update(T,{ open:clamp(s.open+mouse.near*.34*ajar+(sy<H?(1-I)*.1:0)), orbit:s.orbit*I, glow, spin, hold:{ ...held, w:held.w*fly } }); }
+    bean.update(T,{ open:clamp(s.open+mouse.near*.34*ajar+(sy<H?(1-I)*.1:0)), orbit:s.orbit*I, glow, spin, rt:ringT, hold:{ ...held, w:held.w*fly } }); }
   /* services: scroll only says where he should be next. Time decides how he gets there: he gathers way, glides at a steady pace, lingers by the heading
      and at every service, and settles, however hard the wheel is turned. Left well behind, he picks up a little. The same in both directions */
   const S=sec.services, lo=S.y-H*.95, hi=S.y+S.h-H*.78, after=S.y+S.h-H*.04, inS=sy>lo&&sy<after; let show=0, sky=0, top=1; /* the sky holds until he has gone, then gives way to the backdrop, and the same backwards */
@@ -177,7 +177,7 @@ new ResizeObserver(()=>{ measure(); K=keys(); }).observe($('main'));
 const stages=()=>{ const at=(k,n,f)=>sec[k]?.h?Array.from({length:n},(_,i)=>sec[k].y+f(i)*(sec[k].h-H)):[];
   return [0,sec.open.y+H*.2,...at('services',LAST+2,i=>(i?LEAD+(i-1)*STEP:.2)/SPAN),sec.eco.y,...(sec.eco.h>H*1.15?[sec.eco.y+sec.eco.h-H]:[]),...at('orb',5,i=>i/4.35),...at('why',6,i=>(i+.12)/5.42),...at('stack',1,()=>.5),sec.contact.y]; };
 /* aim: where the wheel is taking him within Our Services. He sets off for it at once, while the page is still easing into its own move */
-let aim=null, soon=null, spin=0, going=false, queued=0, dest=0, heading=0, there=false, openAt=0, freeAt=0;
+let aim=null, soon=null, spin=0, ringT=0, going=false, queued=0, dest=0, heading=0, there=false, openAt=0, freeAt=0;
 /* the gesture being read: when its last event came, its direction, its strongest and since then weakest event */
 let wheelAt=0, dirAt=0, notch=0, peak=0, low=0, rises=0, began=0, jamAt=0;
 const inTour=y=>y>=sec.services.y-2&&y<=sec.services.y+sec.services.h-H+2;
@@ -241,6 +241,23 @@ document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]');
   wipe.animate({ clipPath:[`circle(0 at ${x} ${y})`,`circle(150% at ${x} ${y})`] },o).onfinish=()=>{ jump(); const b=wipe.animate({ clipPath:['circle(150% at 50% 120%)','circle(0 at 50% 120%)'] },{...o,duration:720,delay:90}); b.onfinish=()=>{ wipe.getAnimations().forEach(q=>q.cancel()); wipe.style.visibility='hidden'; busy=false; }; }; });
 
 if(!calm&&matchMedia('(hover:hover)').matches) $$('[data-magnet]').forEach(b=>{ b.addEventListener('pointermove',e=>{ const r=b.getBoundingClientRect(); b.style.translate=`${(e.clientX-r.left-r.width/2)*.22}px ${(e.clientY-r.top-r.height/2)*.32}px`; }); b.addEventListener('pointerleave',()=>b.style.translate=''); });
+
+/* the big logo in the footer comes in once a good part of it is in view */
+{ const big=$('.biglogo'), wrap=big?.parentElement; if(big){ const go=()=>{ big.classList.add('on'); wrap.classList.add('on'); }; if(!('IntersectionObserver' in window)) go(); else { /* its wrapper is watched: the logo itself starts hidden, and never counts as seen */
+  const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ go(); io.disconnect(); } },{ threshold:.6 }); io.observe(wrap); } } }
+
+/* the small spheres on the O go round their own orbits, and slip behind the O where its orbit line breaks */
+{ const moons=$$('.biglogo .moon'); if(moons.length&&!calm&&'IntersectionObserver' in window){
+  const O={ a:{x:619.751,y:190.5241,r1:145.6653,r2:41.2242,ux:-.8331,uy:.5531,p:11,gaps:[[-2.275,-2.058],[.739,1.139],[1.308,1.872]]},
+            b:{x:622.1338,y:197.0939,r1:138.8873,r2:49.4786,ux:.2383,uy:.9712,p:14,gaps:[[-1.925,-1.195],[1.307,1.824]]} };
+  const wrapT=t=>{ t=(t+Math.PI)%(2*Math.PI); return (t<0?t+2*Math.PI:t)-Math.PI; };
+  const seen=(o,t)=>{ let v=1; for(const [s,e] of o.gaps){ if(t>s&&t<e) return 0; v=Math.min(v,Math.abs(t-s)/.14,Math.abs(t-e)/.14); } return v; };
+  let on=false, age=0, last=0;
+  const tick=now=>{ if(!on) return; age+=Math.min(now-last,100)/1000; last=now;
+    for(const m of moons){ const o=O[m.dataset.o], t=wrapT(+m.dataset.t+age/o.p*2*Math.PI), c=Math.cos(t), s=Math.sin(t);
+      m.setAttribute('cx',(o.x+o.r1*c*o.ux-o.r2*s*o.uy).toFixed(2)); m.setAttribute('cy',(o.y+o.r1*c*o.uy+o.r2*s*o.ux).toFixed(2)); m.style.opacity=seen(o,t).toFixed(3); }
+    requestAnimationFrame(tick); };
+  new IntersectionObserver(es=>{ const v=es.some(e=>e.isIntersecting); if(v&&!on){ on=true; last=performance.now(); requestAnimationFrame(tick); } else if(!v) on=false; }).observe(moons[0].ownerSVGElement); } }
 
 /* ---------- Enquiry: composes a message, the visitor sends it ---------- */
 const form=id('form'), compose=()=>{ const f=new FormData(form), need=f.getAll('need'), name=f.get('name').trim(), firm=f.get('company').trim(), mail=f.get('email').trim(), msg=f.get('msg').trim();

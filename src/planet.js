@@ -53,7 +53,7 @@ export function makePlanet(small){
     /* the ring and its orbits keep the tilt they rest at, and follow the turning body only in part */
     inv.copy(body.quaternion).invert(); q.copy(body.quaternion).multiply(rest).multiply(pose); sky.quaternion.copy(inv).multiply(q.slerp(pose,.62));
     axis.set(0,1,0).applyQuaternion(sky.quaternion); if(s.spin) sky.quaternion.multiply(q.setFromAxisAngle(UP,-s.spin)); /* a turn about the ring's own axis: its tilt holds */
-    const wide=1+.90*o; disc.scale.setScalar(wide); orbits.forEach(({m,b,r,v:k,p},i)=>{ const h=t*.045*k+p+(s.spin||0)/(2*PI), g=b.parent; g.quaternion.copy(g.userData.q); if(s.spin) g.quaternion.premultiply(q.setFromAxisAngle(UP,s.spin)); /* outlines hold, their light goes round */ g.scale.setScalar(1+.30*o); m.uniforms.uR.value=h; const a=(h%1)*2*PI; b.position.set(cos(a)*r,0,sin(a)*r); light(b,.85*O.value); });
+    const wide=1+.90*o; disc.scale.setScalar(wide); orbits.forEach(({m,b,r,v:k,p},i)=>{ const h=(s.rt??t)*.045*k+p+(s.spin||0)/(2*PI), g=b.parent; g.quaternion.copy(g.userData.q); if(s.spin) g.quaternion.premultiply(q.setFromAxisAngle(UP,s.spin)); /* outlines hold, their light goes round */ g.scale.setScalar(1+.30*o); m.uniforms.uR.value=h; const a=(h%1)*2*PI; b.position.set(cos(a)*r,0,sin(a)*r); light(b,.85*O.value); });
     dust.rotation.y=t*.02; dust.material.opacity=.6*O.value; trails.forEach(m=>m.visible=o<.16&&O.value>.01);
     lamps.forEach((l,i)=>{ const [x,y]=l.userData.p; l.position.set(x*(1+.5*o),y,-.6-2.2*sm(0,.3,o)).applyQuaternion(inv); l.scale.setScalar(3.85*(1+.25*o)); light(l,(.40-.10*o)*s.glow*(1+.05*sin(t*.9+i*2))); }); } };
 }

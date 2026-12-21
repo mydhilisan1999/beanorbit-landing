@@ -86,7 +86,7 @@ main,footer{position:relative;z-index:2}
  .trusted{margin-top:8px}.trusted h3{margin-bottom:6px;padding-bottom:5px}.trusted-row{--h:23px;padding:5px 0}
  .about-open .open-foot{bottom:12px}.about-open .open-foot .stats{padding-top:10px}.about-open .open-foot .stats dd{font-size:34px}.about-open .open-foot .trusted{margin-top:6px}.about-open .open-foot .trusted h3{margin-bottom:4px}}
 .about-open{height:140vh}
-.open-head{position:absolute;left:var(--pad);right:var(--pad);top:max(6vh,64px);text-align:center;opacity:0;transition:opacity .6s}.open-head h3{font-size:clamp(24px,2.3vw,34px);font-weight:500;letter-spacing:-.02em;max-width:20em;margin-inline:auto;text-wrap:balance}.open-head p{max-width:120ch;margin:clamp(10px,1.6vh,16px) auto 0;font-size:15.5px;text-wrap:balance}
+.open-head{position:absolute;left:var(--pad);right:var(--pad);top:max(6vh,64px);text-align:center;opacity:0;transition:opacity .6s}.open-head h3{font-size:clamp(28px,min(2.9vw,5.2vh),44px);font-weight:500;letter-spacing:-.02em;max-width:20em;margin-inline:auto;text-wrap:balance}.open-head p{max-width:120ch;margin:clamp(10px,1.6vh,16px) auto 0;font-size:15.5px;text-wrap:balance}
 .about-open.in .open-head{opacity:1}.open-foot{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(24px,4.5vh,40px);display:flex;flex-direction:column;align-items:center}.open-foot .stats{width:clamp(320px,74vw,1240px);max-width:100%;margin-top:0;grid-template-columns:repeat(4,minmax(0,1fr));padding-top:clamp(12px,2vh,18px)}.open-foot .stats dd{font-size:clamp(32px,3.2vw,46px)}.open-foot .stats div{align-items:center;text-align:center}.open-foot .trusted{margin-top:clamp(10px,1.6vh,16px)}.open-foot .trusted h3{margin-bottom:clamp(6px,1vh,10px)}
 .in h3{opacity:1;transform:none}
 
@@ -185,7 +185,7 @@ footer{padding:9vh var(--pad) 28px}.foot{display:grid;grid-template-columns:1.6f
  .hero{padding-bottom:clamp(40px,7vh,72px)}.hero h1{font-size:min(7.4vw,5.4vh);margin-bottom:22px}.hero-foot p{font-size:14.5px}.hero-foot .btn{min-height:44px;padding:0 20px;font-size:14.5px}.hint{display:none}
 .label{font-size:12px}
  .stats{margin-top:26px;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;padding-top:18px}.stats dd{font-size:clamp(27px,8vw,48px)}.stats dt{font-size:13px;max-width:6.4em}.open-foot{bottom:8vh}
- .open-foot .stats{grid-template-columns:repeat(4,minmax(0,1fr))}.open-head{left:20px;right:20px;top:66px}.open-head h3{font-size:19px}.open-head p{margin-top:6px;font-size:13px;line-height:1.4}
+ .open-foot .stats{grid-template-columns:repeat(4,minmax(0,1fr))}.open-head{left:20px;right:20px;top:66px}.open-head h3{font-size:22px}.open-head p{margin-top:6px;font-size:13px;line-height:1.4}
  .services{height:696vh}.world article{padding-bottom:18px}.world h3{font-size:27px}.world p{margin-top:10px;font-size:15px}.world ul{margin-top:10px;gap:3px 14px}.world li{font-size:14px}.go{margin-top:2px}.svc-title{font-size:min(15vw,11vh);text-align:center}
  .svc-index{left:0;right:0;padding:0 var(--pad);bottom:8px;gap:20px;justify-content:flex-start}
  .eco{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:20px;padding:88px var(--pad) 40px}.ai-head h2{font-size:clamp(33px,9.6vw,44px)}.ai-head p{max-width:none;font-size:15px;line-height:1.4}
@@ -202,5 +202,8 @@ footer{padding:9vh var(--pad) 28px}.foot{display:grid;grid-template-columns:1.6f
 .flat #stage{display:none}.flat .hint{display:none}.flat .hero{background:url(../assets/core.webp) 100% 0/auto 88vh no-repeat}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Connect with us, on a wide screen: all of it in one screen. The heading on one line across the top, the services on the left, the fields on the right */
-@media(min-width:820px) and (min-aspect-ratio:85/100){.contact{padding:max(92px,12vh) var(--pad) 5vh}.contact-in{max-width:1240px}.contact h2{font-size:clamp(32px,3.4vw,56px);white-space:nowrap}.contact h2 .nl{display:block}.contact form{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px clamp(32px,4vw,72px);margin-top:clamp(22px,3.6vh,40px);align-items:start}.contact fieldset{grid-column:1;grid-row:1/span 5}.contact form>:not(fieldset){grid-column:2}}
-@media(min-width:820px) and (min-aspect-ratio:85/100) and (max-height:760px){.contact{padding-top:76px}.contact .label{margin-bottom:10px}.contact form{gap:14px clamp(32px,4vw,72px);margin-top:18px}.contact .pair{gap:14px 18px}.contact form input:not([type=checkbox]),.contact textarea{margin-top:6px;padding:10px 15px;font-size:17px}.contact textarea{height:96px}}
+@media(min-width:820px) and (min-aspect-ratio:85/100){.contact{padding:max(92px,12vh) var(--pad) 5vh}.contact-in{max-width:1240px}.contact h2{font-size:clamp(32px,3.4vw,56px);white-space:nowrap}.contact h2 .nl{display:block}.contact form{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px clamp(32px,4vw,72px);margin-top:clamp(36px,5.6vh,64px);align-items:start}.contact fieldset{grid-column:1;grid-row:1/span 5}.contact form>:not(fieldset){grid-column:2}}
+@media(min-width:820px) and (min-aspect-ratio:85/100) and (max-height:760px){.contact{padding-top:66px}.contact .label{margin-bottom:10px}.contact form{gap:14px clamp(32px,4vw,72px);margin-top:30px}.contact .pair{gap:14px 18px}.contact form input:not([type=checkbox]),.contact textarea{margin-top:6px;padding:10px 15px;font-size:17px}.contact textarea{height:96px}}
+/* Footer: the big logo fades in as it rises a little. Its small spheres go round their own orbits */
+svg.biglogo{display:block;background:none;-webkit-mask:none;mask:none;overflow:visible;translate:0 14%;opacity:0;transition:translate 1.4s var(--out),opacity 1.2s ease}
+svg.biglogo.on{translate:none;opacity:1}
