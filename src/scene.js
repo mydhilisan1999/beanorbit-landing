@@ -113,7 +113,7 @@ export function makeBloom(){
 
 const fib=(n,r)=>Array.from({length:n},(_,i)=>{ const y=1-2*(i+.5)/n, q=sqrt(1-y*y), a=i*2.39996; return new THREE.Vector3(cos(a)*q*r,y*r,sin(a)*q*r); });
 const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), V=new THREE.Vector3(), S=new THREE.Vector3(), E=new THREE.Euler();
-const HF=new THREE.Quaternion(), HD=new THREE.Quaternion();
+const HF=new THREE.Quaternion(), HD=new THREE.Quaternion(), HC=new THREE.Quaternion(), HE=new THREE.Quaternion();
 const inst=(geo,mat,n)=>{ const m=new THREE.InstancedMesh(geo,mat,n); m.frustumCulled=false; return m; };
 const place=(m,i,x,y,z,s=1,rx=0,ry=0,rz=0,sy=s,sz=s)=>{ M.compose(V.set(x,y,z),Q.setFromEuler(E.set(rx,ry,rz)),S.set(s,sy,sz)); m.setMatrixAt(i,M); };
 
@@ -188,8 +188,10 @@ export function makeCore(skin=null){
     const o=skin?max(0,(s.open-skin.rest)/(1-skin.rest)):s.open; if(skin) skin.update(t,o,s,root);
     if(R.userData.b){ R.quaternion.copy(R.userData.b); L.quaternion.copy(L.userData.b); } /* the halves' own turn, without the hold below */
     R.position.x=o*1.02; L.position.x=-o*1.02; R.rotation.y=o*.95; L.rotation.y=-o*.95; R.rotation.z=-o*.12; L.rotation.z=-o*.12; if(skin&&s.spin&&!o){ R.quaternion.setFromAxisAngle(skin.axis,-s.spin); L.quaternion.copy(R.quaternion); }
-    /* hold: the sphere keeps the angle it had when it left the hero (hold.qR, hold.qL for each half), however the body turns; the ring is not held. shown: the angle it is drawn at */
-    if(s.hold){ const h=s.hold; [[R,h.qR,h.sR],[L,h.qL,h.sL]].forEach(([X,q,shown])=>{ (X.userData.b||=new THREE.Quaternion()).copy(X.quaternion); shown.slerpQuaternions(HF.copy(root.quaternion).multiply(X.quaternion),q,h.w); if(h.w>0) X.quaternion.copy(HD.copy(root.quaternion).invert().multiply(shown)); }); }
+    /* hold: the sphere keeps the angle it had when it left the hero (hold.q), however the body turns; the ring is not held. shown: the angle it is drawn at */
+    if(s.hold){ const h=s.hold, C=HC.identity(); R.userData.b=(R.userData.b||new THREE.Quaternion()).copy(R.quaternion); L.userData.b=(L.userData.b||new THREE.Quaternion()).copy(L.quaternion); C.copy(R.quaternion).multiply(HE.setFromEuler(E.set(0,o*.95,-o*.12)).invert()); /* the halves' common turn, without their parting */
+      h.shown.slerpQuaternions(HF.copy(root.quaternion).multiply(C),h.q,h.w); /* one angle for the whole sphere; each half only parts or closes beneath it */
+      if(h.w>0){ const G=HD.copy(root.quaternion).invert().multiply(h.shown); R.quaternion.copy(G).multiply(HE.setFromEuler(E.set(0,o*.95,-o*.12))); L.quaternion.copy(G).multiply(HE.setFromEuler(E.set(0,-o*.95,-o*.12))); } }
     const k=.52+o*.75, deep=skin?0:.5*(1.2*sm(.03,.49,o)-.30*max(0,o-.6)); kernel.userData.b=deep; kernel.userData.k=k; kernel.userData.q=min(1,max(0,(o-.06)/.22)); /* closed, it rests in the hollow; as the shells part it settles back between their inner rims. Straight back along the line of sight, so its place and size on screen hold */
     kernel.position.copy(root.position).sub(EYE); const far=kernel.position.length(); kernel.position.normalize().applyQuaternion(Q.copy(root.quaternion).invert()).multiplyScalar(deep); kernel.scale.setScalar(k*(1+deep*root.scale.x/far));
     kernel.rotation.set(.2*sin(t*.3),t*.35,0);

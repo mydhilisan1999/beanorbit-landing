@@ -107,8 +107,8 @@ const keys=()=>{ const n=narrow, s=sec, e=(k,f=0)=>s[k].y+s[k].h*f;
 let K=[]; const st={};
 const sample=y=>{ let i=0; while(i<K.length-2&&K[i+1].at<=y) i++; const a=K[i],b=K[i+1],k=ease(clamp((y-a.at)/Math.max(1,b.at-a.at))); for(const p in a) st[p]=mix(a[p],b[p],k); return st; };
 
-/* the sphere, once it has left the hero, keeps the angle it had there: qR and qL are that angle for each half, w how firmly it is held (eases off back in the hero) */
-const pose=()=>new THREE.Quaternion().setFromEuler(new THREE.Euler(.12,-.42,-.42)), held={ on:false, w:0, qR:pose(), qL:pose(), sR:pose(), sL:pose() };
+/* the sphere, once it has left the hero, keeps the angle it had there: q is that angle, w how firmly it is held (eases off back in the hero) */
+const pose=()=>new THREE.Quaternion().setFromEuler(new THREE.Euler(.12,-.42,-.42)), held={ on:false, w:0, q:pose(), shown:pose() };
 const mouse={x:0,y:0,tx:0,ty:0,near:0}; let fq=null,fv=0,hintDone=false,intro=calm||TEST?1:0,T=0;
 addEventListener('pointermove',e=>{ mouse.tx=e.clientX/W*2-1; mouse.ty=1-e.clientY/H*2; },{passive:true});
 
@@ -147,7 +147,7 @@ function frame(dt){
     /* Powering businesses: still shut, it turns slowly about its own axis. Going back to the Hero it rolls home to the pose it has there */
     const turn=sy<sec.services.y?ease(clamp((sy-sec.open.y+H*.35)/(H*.45))):0;
     if(TEST) spin=T*.2*turn; else if(!calm){ spin+=dt*.2*turn; if(spin>Math.PI) spin-=2*Math.PI; spin-=clamp(spin*1.5,-.5,.5)*dt*(1-turn); }
-    if(sy>2){ if(!held.on){ held.on=true; held.qR.copy(held.sR); held.qL.copy(held.sL); held.w=1; } } else { held.on=false; held.w*=calm?0:Math.exp(-dt*5); if(held.w<.002) held.w=0; }
+    if(sy>2){ if(!held.on){ held.on=true; held.q.copy(held.shown); held.w=1; } } else { held.on=false; held.w*=calm?0:Math.exp(-dt*5); if(held.w<.002) held.w=0; }
     /* on its way to Services it lets go, and turns as it always has */
     const fly=1-ease(clamp((sy-sec.services.y+H*.95)/(H*.5)));
     bean.update(T,{ open:clamp(s.open+mouse.near*.34*ajar+(sy<H?(1-I)*.1:0)), orbit:s.orbit*I, glow, spin, hold:{ ...held, w:held.w*fly } }); }
