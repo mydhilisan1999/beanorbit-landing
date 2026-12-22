@@ -175,7 +175,7 @@ new ResizeObserver(()=>{ measure(); K=keys(); }).observe($('main'));
 
 /* ---------- One wheel gesture, one stage: only moves the scroll position, the scenes follow it as they always have ---------- */
 const stages=()=>{ const at=(k,n,f)=>sec[k]?.h?Array.from({length:n},(_,i)=>sec[k].y+f(i)*(sec[k].h-H)):[];
-  return [0,sec.open.y+H*.2,...at('services',LAST+2,i=>(i?LEAD+(i-1)*STEP:.2)/SPAN),sec.eco.y,...(sec.eco.h>H*1.15?[sec.eco.y+sec.eco.h-H]:[]),...at('orb',5,i=>i/4.35),...at('why',6,i=>(i+.12)/5.42),...at('stack',1,()=>.5),sec.contact.y]; };
+  return [0,sec.open.y+H*.2,...at('services',LAST+2,i=>(i?LEAD+(i-1)*STEP:.2)/SPAN),sec.eco.y]; }; /* the last stop: from "Transform your business with AI" on, the page scrolls natively */
 /* aim: where the wheel is taking him within Our Services. He sets off for it at once, while the page is still easing into its own move */
 let aim=null, soon=null, spin=0, ringT=0, going=false, queued=0, dest=0, heading=0, there=false, openAt=0, freeAt=0;
 /* the gesture being read: when its last event came, its direction, its strongest and since then weakest event */
@@ -192,7 +192,7 @@ const stream=(y,to)=>{ const v0=speed, D=to-y, ms=1050+330*Math.abs(D)/H, v=Math
     requestAnimationFrame(go); }; go(); };
 /* already moving on the first frame, still settling softly at the end */
 const lift=k=>.4*(.5-.5*Math.cos(Math.PI*k))+.6*(1-(1-k)*(1-k));
-const glide=d=>{ const y=scrollY, to=step(d,flow&&going&&!there?dest:y); aim=soon=null; if(to==null) return; if(inFlow(y)&&inFlow(to)){ stream(y,to); return; } flow=false; /* a move that leaves that stretch takes over: the glide's flag must not outlive it */ speed=0; const arrive=inFlow(to)&&!inTour(to); const t0=performance.now(), me=++run0, sv=sec.services, ms=clamp(1100+550*Math.abs(to-y)/H,1500,2300)*(y>=sv.y&&to>=sv.y&&y<sv.y+sv.h-H&&to<sv.y+sv.h-H?.52:Math.min(y,to)>=sec.eco.y-2&&Math.max(y,to)<=sec.contact.y+2?.62:1); /* quicker between topics, and between Transform and what follows it */ head=sv.y+.2/SPAN*(sv.h-H), leaves=Math.abs(y-head)<H*.08, hold=arrive?0:Math.abs(to-head)<2?700:1500; let at=y, done=0; going=true; queued=0; dest=to; heading=d; there=false; if(inTour(y)&&y<sv.y+sv.h-H-2) aim=to; else if(d<0&&inTour(to)) soon=to; /* from below: as soon as the sky is back */
+const glide=d=>{ const y=scrollY, to=step(d,flow&&going&&!there?dest:y); aim=soon=null; if(to==null) return; if(inFlow(y)&&inFlow(to)){ stream(y,to); return; } flow=false; /* a move that leaves that stretch takes over: the glide's flag must not outlive it */ speed=0; const arrive=inFlow(to)&&!inTour(to)||to>=sec.eco.y-2; const t0=performance.now(), me=++run0, sv=sec.services, ms=clamp(1100+550*Math.abs(to-y)/H,1500,2300)*(y>=sv.y&&to>=sv.y&&y<sv.y+sv.h-H&&to<sv.y+sv.h-H?.52:1); /* quicker between topics */ head=sv.y+.2/SPAN*(sv.h-H), leaves=Math.abs(y-head)<H*.08, hold=arrive?0:Math.abs(to-head)<2?700:1500; let at=y, done=0; going=true; queued=0; dest=to; heading=d; there=false; if(inTour(y)&&y<sv.y+sv.h-H-2) aim=to; else if(d<0&&inTour(to)) soon=to; /* from below: as soon as the sky is back */
   const go=()=>{ if(me!==run0) return; const n=performance.now(), k=Math.min(1,(n-t0)/ms); if(Math.abs(scrollY-at)>4){ going=false; queued=0; aim=soon=null; openAt=n; return; } /* something else moved the page: leave it be */
     if(!done){ at=mix(y,to,leaves?.5-.5*Math.cos(Math.PI*Math.pow(k,.48)):lift(k)); scrollTo(0,at); if(k===1){ done=n; there=true; } }
     else if(queued||n-done>(arrive?0:fq==null?700:hold)||n-wheelAt>160){ /* arrived and the wheel has gone quiet: the next turn is a new gesture, so answer it at once */ going=false; aim=soon=null; openAt=n; onward(); return; } /* he has arrived, the stage can be read */
@@ -216,10 +216,11 @@ addEventListener('wheel',e=>{ const d=Math.sign(e.deltaY), n=performance.now(), 
   if(calm||flat()||!ready||!menu.hidden) return;
   if(!d||Math.abs(e.deltaX)>Math.abs(e.deltaY)){ if(going) e.preventDefault(); return; } /* sideways: must not nudge the page off its move */
   const same=a===notch&&a>=50, anew=begins(d,a,n);
-  if(!going&&(d>0?scrollY>=sec.contact.y-2:scrollY>sec.contact.y+2)){ freeAt=n; return; } /* the form and footer scroll freely */
+  /* from "Transform your business with AI" on, the wheel belongs to the browser. Going back up, the stages take over at its top edge */
+  if(!going&&(d>0?scrollY>=sec.eco.y-H*.2:scrollY>sec.eco.y+2||!e.cancelable)){ freeAt=n; return; }
   e.preventDefault();
   if(going){ if(!anew) return; if(flow&&!there&&!queued&&d!==heading) glide(d); /* turns round where it is */ else more(d); }
-  else if(anew||(same&&n-(inTour(scrollY)?openAt:freeAt)>900)) glide(d); },{passive:false});
+  else if(anew||(d<0&&n-freeAt<250)||(same&&n-(inTour(scrollY)?openAt:freeAt)>900)) glide(d); },{passive:false});
 
 /* ---------- Navigation: an orbit closes over the page, then opens on the new section ---------- */
 const menu=id('menu'), burger=id('burger');
