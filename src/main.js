@@ -50,12 +50,8 @@ const root=document.documentElement;
 const measure=()=>{
   W=root.clientWidth; H=innerHeight; narrow=W<820||W/H<.85;
   for(const k of ['top','about','open','services','eco','orb','stack','contact']){ const r=id(k).getBoundingClientRect(); sec[k]={ y:r.top+scrollY, h:r.height }; }
-  maxY=root.scrollHeight-H; perch();
+  maxY=root.scrollHeight-H;
 };
-/* Connect with us: the same object, small, in the free space beside the form (above the heading on a phone). It belongs to the section: it comes in with it,
-   stays alongside while the form is read, and leaves with it */
-const rest={ x:0, s:0 }, perch=()=>{ const l=narrow?8:$('.contact-in').getBoundingClientRect().right+22, free=W-14-l; rest.x=(l+free/2)/W*2-1; rest.s=free<200?0:Math.min(narrow?.46:.84,free/H*Math.tan(Math.PI/12)*12/3.85); };
-const perchY=()=>{ const c=sec.contact, a=c.y+H*(narrow?.205:.5), b=Math.max(a,c.y+c.h-H*.42), at=narrow?a:clamp(scrollY+H*.5,a,b); return 1-2*(at-scrollY)/H; };
 const prog=(k)=>clamp((sy-sec[k].y)/(sec[k].h-H));
 let sy=scrollY, ty=scrollY;
 
@@ -100,9 +96,10 @@ const keys=()=>{ const n=narrow, s=sec, e=(k,f=0)=>s[k].y+s[k].h*f;
    { at:s.stack.y-H*(n?.36:.78), x:0, y:n?-.12:-.1, s:0, rx:.15, ry:5.2, rz:-.4, open:0, orbit:0, glow:0 },
    { at:s.stack.y-H*.05, x:0, y:n?-.12:-.1, s:n?.52:.72, rx:.15, ry:6.3, rz:-.4, open:0, orbit:.3, glow:1 },
    { at:e('stack',1)-H*.9, x:0, y:n?-.12:-.1, s:n?.52:.72, rx:.15, ry:6.9, rz:-.4, open:.03, orbit:.3, glow:1 } ]
-   :[{ at:s.contact.y-H*1.05, x:rest.x, y:0, s:0, rx:.05, ry:5.95, rz:-.28, open:n?.5:.62, orbit:0, glow:1 }, { at:s.contact.y-H*.98, x:rest.x, y:0, s:rest.s*.84, rx:.05, ry:5.95, rz:-.28, open:n?.5:.62, orbit:0, glow:1 }]),
-   { at:s.contact.y, x:rest.x, y:0, s:rest.s, rx:.05, ry:6.25, rz:-.28, open:n?.5:.62, orbit:0, glow:1 },
-   { at:maxY, x:rest.x, y:0, s:rest.s, rx:.05, ry:6.4, rz:-.24, open:n?.5:.62, orbit:0, glow:1 },
+   :[]),
+   /* Connect with us: no planet */
+   { at:s.contact.y, x:0, y:0, s:0, rx:.05, ry:6.25, rz:-.28, open:0, orbit:0, glow:0 },
+   { at:maxY, x:0, y:0, s:0, rx:.05, ry:6.4, rz:-.24, open:0, orbit:0, glow:0 },
   ]; };
 let K=[]; const st={};
 const sample=y=>{ let i=0; while(i<K.length-2&&K[i+1].at<=y) i++; const a=K[i],b=K[i+1],k=ease(clamp((y-a.at)/Math.max(1,b.at-a.at))); for(const p in a) st[p]=mix(a[p],b[p],k); return st; };
@@ -135,13 +132,13 @@ function frame(dt){
   const k=calm||TEST?1:1-Math.exp(-dt*7); ty=scrollY; sy=Math.abs(ty-sy)>H*3||calm?ty:mix(sy,ty,1-Math.exp(-dt*22)); if(Math.abs(ty-sy)<.3) sy=ty; if(TEST) sy=ty;
   if(!calm) T+=dt; mouse.x+=(mouse.tx-mouse.x)*k*.6; mouse.y+=(mouse.ty-mouse.y)*k*.6; intro=Math.min(1,intro+(ready?dt/1.7:0));
   dom(dt,k); if(!ok) return;
-  const s=sample(sy), I=1-Math.pow(1-intro,4), X=hw(), Y=hh(), b=bean.root, c=sy>sec.contact.y-H*1.05&&!calm?1:0, glow=s.glow*(1+c*.10*Math.sin(T*.55)); let any=false; if(sy>sec.contact.y-H*1.05) s.y=perchY();
+  const s=sample(sy), I=1-Math.pow(1-intro,4), X=hw(), Y=hh(), b=bean.root, glow=s.glow; let any=false;
   const bx=s.x*X, by=s.y*Y, dist=Math.hypot(mouse.x*X-bx,mouse.y*Y-by), hot=sy<H*.6&&!narrow?clamp(1-dist/(s.s*1.7)):0;
   mouse.near+=(hot-mouse.near)*k*.5; if(hot>.5&&!hintDone){ hintDone=true; id('hint').classList.add('gone'); }
   b.visible=s.s>.01; if(!b.visible){ bean.light.intensity=0; spin=0; } if(b.visible){ any=true;
     b.position.set(bx,by+(calm?0:Math.sin(T*.7)*.07),mix(-14,0,I)); b.scale.setScalar(s.s*mix(.2,1,I));
     bean.light.position.copy(b.position);
-    b.rotation.set(s.rx-mouse.y*.16+c*.05*Math.sin(T*.21),s.ry+mouse.x*.28+(1-I)*4+c*.11*Math.sin(T*.16),s.rz+(1-I)*-2+c*.035*Math.sin(T*.19));
+    b.rotation.set(s.rx-mouse.y*.16,s.ry+mouse.x*.28+(1-I)*4,s.rz+(1-I)*-2);
     /* once the Hero is left the shells stay shut, whatever the pointer does */
     const ajar=1-ease(clamp((sy-H*.04)/(H*.3)));
     /* Powering businesses: still shut, and its orbit holds still: no turn about its axis, and the lights on the rings pause */
