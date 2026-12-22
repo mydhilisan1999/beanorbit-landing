@@ -130,13 +130,16 @@
     <p class="label">Connect with us</p>
     <h2>Have a project in mind? <span class="nl">Let’s talk</span></h2>
     <form id="form" novalidate>
-      <fieldset><legend>Services interested in</legend><div class="chips" id="chips"></div></fieldset>
-      <div class="pair"><label>Your name<input name="name" autocomplete="name" id="f-name"></label>
-      <label>Your company<input name="company" autocomplete="organization" id="f-company"></label></div>
+      <div class="col"><div><p class="step">01. Your details</p><h3>Tell us who you are</h3></div>
+      <label>Your name<input name="name" autocomplete="name" id="f-name"></label>
       <label>Your email<input name="email" type="email" autocomplete="email" id="f-email"></label>
-      <label>Your message<textarea name="msg" rows="3" id="f-msg"></textarea></label>
-      <div class="row"><a class="btn" data-magnet id="wa" target="_blank" rel="noopener" href="https://wa.me/916282182642">Send on WhatsApp</a><a class="btn line" data-magnet id="em" href="mailto:admin@beanorbit.com">Send by email</a></div>
-      <p class="note">Your message opens ready to send. Nothing is stored on this page.</p>
+      <label>Your company<input name="company" autocomplete="organization" id="f-company"></label></div>
+      <div class="col"><div><p class="step">02. Interested in</p><h3>Select services needed</h3></div>
+      <fieldset><legend class="sr">Services interested in</legend><div class="chips" id="chips"></div></fieldset></div>
+      <div class="col"><div><p class="step">03. Your message</p><h3>Tell us about your project</h3></div>
+      <label><span class="sr">Your message</span><textarea name="msg" rows="3" id="f-msg"></textarea></label>
+      <div class="row"><a class="btn line" data-magnet id="em" href="mailto:admin@beanorbit.com">Send by email</a><a class="btn" data-magnet id="wa" target="_blank" rel="noopener" href="https://wa.me/916282182642">Send on WhatsApp</a></div>
+      <p class="note">Your message opens ready to send. Nothing is stored on this page.</p></div>
     </form>
   </div>
 </section>
