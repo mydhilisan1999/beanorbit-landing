@@ -217,3 +217,12 @@ svg.biglogo.on{translate:none;opacity:1}
 /* Connect with us: label and heading in the middle, the heading on one line (two on a phone) */
 .contact-in{margin-inline:auto}.contact .label{justify-content:center}.contact .label::after{content:"";width:38px;height:1.5px;background:linear-gradient(270deg,#7b5cff,#c7b8ff)}.contact h2{text-align:center;white-space:nowrap}
 @media not all and (min-width:820px) and (min-aspect-ratio:85/100){.contact h2{font-size:min(7.6vw,48px)}.contact h2 .nl{display:block}}
+/* Champagne gold: a finishing touch on small details only. Violet and blue stay the main accents */
+:root{--gold:#d6c2a1;--gold-light:#e5d5b8}
+.links a{transition:background-color .2s,color .2s}.links a:hover,.menu a:hover{color:var(--gold-light)}
+.label{color:var(--gold)}.label::before,.contact .label::after{background:var(--gold)}
+.trusted h3{border-bottom-color:rgb(214 194 161/.55)}
+.world li::before{background:var(--gold)}.svc-index button::before{background:var(--gold);box-shadow:0 0 10px 2px rgb(214 194 161/.5)}
+.topics li+li{--line:linear-gradient(180deg,transparent,rgb(214 194 161/.6) 50%,transparent) 0 50%/1px 72% no-repeat}
+.foot a:hover{text-decoration-color:var(--gold)}
+@media(max-width:819px),(max-aspect-ratio:85/100){.topics li+li{--line:linear-gradient(90deg,transparent,rgb(214 194 161/.5) 50%,transparent) 50% 0/88% 1px no-repeat}}

@@ -135,7 +135,7 @@ export function makeCore(skin=null){
   const R=half(1), L=half(-1); body.add(R,L,kernel);
 
   const pts=fib(72,.56);
-  const nodes=inst(new THREE.SphereGeometry(.4,12,8), new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.95, depthWrite:false, blending:add }), pts.length); nodes.renderOrder=2; pts.forEach((p,i)=>nodes.setColorAt(i,new THREE.Color([0xdacfff,0xb3a0ff,0xdfc9ff,0xae98ff][i%4])));
+  const nodes=inst(new THREE.SphereGeometry(.4,12,8), new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:.95, depthWrite:false }), pts.length); nodes.renderOrder=2; pts.forEach((p,i)=>nodes.setColorAt(i,new THREE.Color([0xd2b272,0xc9aa6c,0xdcc592,0xb99c62][i%4]))); /* champagne: painted, not added as light, and deeper than it looks, as the violet glow around it lifts the blue */
   /* sparks and threads stay out of the core's own disc, as before */
   const disc={ uC:{value:new THREE.Vector3()}, uR:{value:.2} }, clear=m=>{ m.onBeforeCompile=h=>{ Object.assign(h.uniforms,disc); h.vertexShader=h.vertexShader.replace('void main() {','varying vec3 vQ; void main() {').replace('#include <project_vertex>','#include <project_vertex>\n vQ=mvPosition.xyz;').replace('#include <fog_vertex>',h.vertexShader.includes('<project_vertex>')?'#include <fog_vertex>':'vQ=mvPosition.xyz;\n#include <fog_vertex>'); h.fragmentShader=h.fragmentShader.replace('void main() {','uniform vec3 uC; uniform float uR; varying vec3 vQ; void main() { if(length(cross(uC,normalize(vQ)))<uR) discard;'); }; return m; };
   const base=pts.map((p,i)=>({p,s:.016+((i*7)%5)*.007}));
@@ -182,7 +182,7 @@ export function makeCore(skin=null){
   const dust=new THREE.Points(dg,new THREE.PointsMaterial({ color:0xbba9ff, size:.028, transparent:true, opacity:.8, depthWrite:false })); orbits.add(dust);
   /* a few more tiny spheres drift with the dust */
   [[1.75,.55,.9,.034],[-1.6,-.7,1.1,.05],[-1.95,.35,-.6,.026],[1.5,-.95,.8,.03],[.35,1.5,.7,.024],[2.2,.1,-.9,.042],[-.7,-1.45,.6,.022]].forEach(([x,y,z,q])=>{ const m=new THREE.Mesh(new THREE.SphereGeometry(q,20,14),beadM); m.position.set(x,y,z); m.onBeforeRender=beadSee; dust.add(m); });
-  root.traverse(o=>{ if(o!==dust&&o!==air) o.layers.enable(1); });
+  root.traverse(o=>{ if(o!==dust&&o!==air&&o!==nodes) o.layers.enable(1); });
 
   return { root, light, update(t,s){
     const o=skin?max(0,(s.open-skin.rest)/(1-skin.rest)):s.open; if(skin) skin.update(t,o,s,root);
@@ -280,7 +280,7 @@ function software(){
   const m=inst(geo,frostedCube(.31),27), cols=[P.pale,P.violet,P.blue,P.pale,0xa290e6], cells=[];
   for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){ const i=cells.length; cells.push([x,y,z,new THREE.Color(i==25?P.ember:cols[(i*7+x+y)%5&&(i*3)%5]),0]); m.setColorAt(i,cells[i][3]); }
   m.renderOrder=1; g.add(m); const order=cells.map((c,i)=>i), slot=[];
-  return { g, yaw:.6, pitch:.5, oneRing:true, update(t,w,view){ if(view){ cells.forEach(c=>c[4]=c[0]*view.x+c[1]*view.y+c[2]*view.z); order.sort((a,b)=>cells[b][4]-cells[a][4]); } order.forEach((i,n)=>{ slot[i]=n; m.setColorAt(n,cells[i][3]); }); m.instanceColor.needsUpdate=true; /* drawn far to near, so the glass layers correctly */
+  return { g, yaw:.6, pitch:.5, around:true, update(t,w,view){ if(view){ cells.forEach(c=>c[4]=c[0]*view.x+c[1]*view.y+c[2]*view.z); order.sort((a,b)=>cells[b][4]-cells[a][4]); } order.forEach((i,n)=>{ slot[i]=n; m.setColorAt(n,cells[i][3]); }); m.instanceColor.needsUpdate=true; /* drawn far to near, so the glass layers correctly */
     cells.forEach(([x,y,z],i)=>{ const pulse=max(0,sin(t*.7+i*2.4))**6, d=.67+(1-w)*1.6+pulse*.1; const out=1+pulse*.55;
       place(m,slot[i],x*d*(abs(x)>=abs(y)?out:1),y*d*(abs(y)>abs(x)?out:1),z*d, 1, (1-w)*x*2,(1-w)*y*2,(1-w)*z); });
     m.instanceMatrix.needsUpdate=true; } };
